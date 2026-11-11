@@ -1,0 +1,6 @@
+2025-12-18 10:04:36,120 - WARNING - Character card not found; using default
+2025-12-18 10:04:36,120 - INFO - No visual character card found - using main character card
+2025-12-18 10:04:38,393 - INFO - Initializing AIHandler.
+2025-12-18 10:04:38,394 - INFO - Function 'generate_response' took 0.0000 seconds
+2025-12-18 10:04:38,394 - INFO - Generating response for prompt: Hello, how are you?
+2025-12-18 10:05:09,668 - WARNING - Executing <Task cancelled name='Task-11' coro=<TestDefaultIntegration.test_voice_tone_analyzer_file_analysis() done, defined at C:\Users\drakkka\Documents\tuber stuff\aigohere\zwaif\z-waif-main\experimental\stable builds\experiment updates\z-waif-experimental--2.2.1\tests\test_nuro_sama_integration.py:58> created at C:\Users\drakkka\python\Lib\asyncio\runners.py:100> took 31.234 seconds

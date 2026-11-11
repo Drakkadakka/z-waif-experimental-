@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import gradio
 import gradio as gr
-import main
+# Removed top-level import of main to avoid circular import issues
 import API.Oogabooga_Api_Support
 import utils.logging
 import utils.settings
@@ -36,8 +36,14 @@ class VisualUI:
         with gr.Blocks(theme=gr.themes.Base(primary_hue=self.config.ui.primary_color)) as interface:
             with gr.Row():
                 with gr.Column():
+                    tips = [
+                        "Type your message...",
+                        "Ask me anything...",
+                        "Say 'help' for tips"
+                    ]
+                    placeholder_text = random.choice(tips)
                     input_box = gr.Textbox(
-                        placeholder="Type your message...",
+                        placeholder=placeholder_text,
                         show_label=False
                     )
                     with gr.Row():
@@ -48,6 +54,39 @@ class VisualUI:
                         )
                         reroll_btn = gr.Button("Reroll")
                         interrupt_btn = gr.Button("Stop")
+                        
+                        # Wire the Send button to send the textbox content
+                        def _on_send_click(text: str):
+                            try:
+                                import main
+                                main.main_web_ui_chat(text or "")
+                            except Exception:
+                                pass
+                            return
+
+                        send_btn.click(fn=_on_send_click, inputs=[input_box])
+
+                        # Wire the Stop button to interrupt current speech
+                        def _on_interrupt_click():
+                            try:
+                                from utils import voice
+                                voice.stop_speaking()
+                            except Exception:
+                                pass
+                            return
+                        
+                        interrupt_btn.click(fn=_on_interrupt_click)
+
+                        # Wire the Reroll button to trigger a new reply
+                        def _on_reroll_click():
+                            try:
+                                import main
+                                main.main_web_ui_next()
+                            except Exception:
+                                pass
+                            return
+
+                        reroll_btn.click(fn=_on_reroll_click)
                         
         return interface
 
@@ -75,6 +114,7 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
         msg = gr.Textbox()
 
         def respond(message, chat_history):
+            import main
             main.main_web_ui_chat(message)
             message_reply = API.Oogabooga_Api_Support.receive_via_oogabooga()
             chat_history.append((message, message_reply))
@@ -118,18 +158,21 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
         with gradio.Row():
 
             def regenerate():
+                import main
                 main.main_web_ui_next()
                 return
 
             def send_blank():
                 # Give us some feedback
                 print("\nSending blank message...\n")
-
+            
                 # Send the blank
+                import main
                 main.main_web_ui_chat("")
                 return
 
             def undo():
+                import main
                 main.main_undo()
                 return
 
@@ -171,12 +214,12 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
 
 
 
-        def update_settings_view():
+        def update_ui_settings_view():
             return utils.hotkeys.get_speak_input(), utils.hotkeys.get_autochat_toggle()
 
 
-        demo.load(update_settings_view, every=0.05,
-                  outputs=[recording_checkbox_view, autochat_checkbox_view])
+        demo.load(update_ui_settings_view, every=0.05,
+                          outputs=[recording_checkbox_view, autochat_checkbox_view])
 
     #
     # PERFORMANCE METRICS
@@ -444,12 +487,13 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
 
         with gr.Row():
             def random_memory_button_click():
+                import main
                 main.main_memory_proc()
-
+            
                 return
 
-            soft_reset_button = gr.Button(value="Proc a Random Memory")
-            soft_reset_button.click(fn=random_memory_button_click)
+            random_memory_button = gr.Button(value="Proc a Random Memory")
+            random_memory_button.click(fn=random_memory_button_click)
 
 
         #
@@ -529,12 +573,12 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
 
 
 
-        def update_settings_view():
-
+        def update_settings_tab_view():
+            
             return utils.settings.hotkeys_locked, utils.settings.speak_shadowchats, utils.settings.newline_cut
 
 
-        demo.load(update_settings_view, every=0.05, outputs=[hotkey_checkbox_view, shadowchats_checkbox_view, newline_cut_checkbox_view])
+        demo.load(update_settings_tab_view, every=0.05, outputs=[hotkey_checkbox_view, shadowchats_checkbox_view, newline_cut_checkbox_view])
 
     #
     # PERSONALITY ADJUSTMENTS
@@ -635,7 +679,7 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
             
             # Update dimension sliders
             sliders = [
-                metrics[dim.value] for dim in PersonalityDimension
+                metrics[dim.name] for dim in PersonalityDimension
             ]
             
             # Create personality evolution plot
@@ -643,8 +687,8 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
             for dim in PersonalityDimension:
                 fig1.add_trace(go.Scatter(
                     x=metrics['timestamps'],
-                    y=metrics[dim.value + '_history'],
-                    name=dim.value.title(),
+                    y=metrics[f'{dim.name}_history'],
+                    name=dim.name.title(),
                     mode='lines'
                 ))
             
@@ -692,7 +736,7 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
 
         def apply_personality_changes(*values):
             weights = {
-                dim.value: value 
+                dim.name: value
                 for dim, value in zip(PersonalityDimension, values)
             }
             update_personality_weights(weights)
@@ -797,6 +841,56 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
 
         rag_log = gr.Textbox(links_text, lines=14, label="Links")
 
+    with gr.Tab("Experience"):
+        gr.Markdown("## Experience Summaries")
+        user_id_in = gr.Textbox(value="You", label="User ID")
+        summary_out = gr.Textbox(lines=12, label="Current Experience Summary (editable)")
+        with gr.Row():
+            refresh_btn = gr.Button("Refresh Summary")
+            save_btn = gr.Button("Save Summary")
+
+        def load_summary(uid: str):
+            try:
+                from chat.learner import ChatLearner
+                cl = ChatLearner()
+                row = cl.get_user_profile(uid)
+                if row and row[1]:
+                    import json
+                    prefs = json.loads(row[1])
+                    return prefs.get('experience_summary', '(no summary yet)')
+                return '(no summary yet)'
+            except Exception as e:
+                return f'Error loading summary: {e}'
+
+        refresh_btn.click(load_summary, inputs=[user_id_in], outputs=[summary_out])
+
+        def save_summary(uid: str, text: str):
+            try:
+                from chat.learner import ChatLearner
+                import json
+                cl = ChatLearner()
+                # Pull existing prefs
+                row = cl.get_user_profile(uid)
+                prefs = {}
+                if row and row[1]:
+                    try:
+                        prefs = json.loads(row[1]) or {}
+                    except Exception:
+                        prefs = {}
+                prefs['experience_summary'] = (text or '')[:4000]
+                # Use helper to save back
+                try:
+                    cl._save_preferences(uid, prefs)
+                except Exception:
+                    # Fallback: update_user_profile directly
+                    cl.update_user_profile(uid, personality=row[0] if row else None, preferences=json.dumps(prefs))
+                return "✅ Saved"
+            except Exception as e:
+                return f"❌ Save failed: {e}"
+
+        save_status = gr.Markdown(visible=True)
+        save_btn.click(save_summary, inputs=[user_id_in, summary_out], outputs=[save_status])
+
 
 
 
@@ -806,6 +900,35 @@ with gr.Blocks(theme=based_theme, title="Z-Waif UI") as demo:
 
 
 def launch_demo():
-    demo.launch(server_port=7864)
+    # Updated port to avoid conflict with existing Gradio instance
+    from utils.logging import log_info, log_error
+    import webbrowser
+    try:
+        # Log default browser information
+        try:
+            browser = webbrowser.get()
+            browser_name = getattr(browser, "name", str(browser))
+            log_info(f"Default web browser detected: {browser_name}")
+        except Exception as be:
+            log_error(f"Unable to determine default web browser: {be}")
+
+        # Launch Gradio UI with automatic browser opening
+        launch_result = demo.launch(server_port=7865, inbrowser=True)
+
+        # Attempt to extract the local URL from the launch result for logging
+        try:
+            local_url = getattr(launch_result, "local_url", None)
+            if local_url is None and isinstance(launch_result, tuple):
+                # launch_result may be (interface, local_url) or (interface, local_url, share_url)
+                if len(launch_result) >= 2:
+                    local_url = launch_result[1]
+            if local_url:
+                log_info(f"Gradio UI launched successfully at {local_url}")
+            else:
+                log_info("Gradio UI launched successfully (URL not available)")
+        except Exception as ue:
+            log_error(f"Failed to extract launch URL: {ue}")
+    except Exception as e:
+        log_error(f"Failed to launch Gradio UI: {e}")
 
 

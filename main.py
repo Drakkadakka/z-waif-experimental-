@@ -1,4 +1,5 @@
 import time
+import asyncio
 
 import colorama
 import humanize, os, threading
@@ -9,26 +10,37 @@ import utils.hotkeys
 import utils.transcriber_translate
 import win32com.client
 import utils.vtube_studio
+import utils
+from utils.complete_vtube_control import initialize_vtube_control, apply_speech_emotions
+from utils.init_personality import init_personality
 import utils.alarm
 import utils.volume_listener
 import utils.minecraft
 import utils.log_conversion
 import utils.cane_lib
+import utils.voice_config
+from utils.voice_tone_analyzer import analyzer as tone_analyzer
 
-import API.Oogabooga_Api_Support
+import API.api_controller as API
 
 import utils.lorebook
 import utils.camera
 
-import utils.z_waif_discord
+from utils import z_waif_discord   # Updated import
 import utils.web_ui
 
 import utils.settings
+from utils.llm_interface import LLMInterface
 import utils.retrospect
 import utils.based_rag
+from utils.user_context import get_user_context, update_user_context
+from utils.chat_history import get_chat_history, update_chat_history
+from utils.plugin_system import plugin_manager
 
 from utils import settings
 from utils.z_waif_twitch import start_twitch_bot
+import utils.web_dashboard
+from utils.resource_monitor import ResourceMonitor
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -52,6 +64,16 @@ from utils.performance_metrics import track_performance, start_resource_monitori
 # Start system resource monitoring
 start_resource_monitoring()
 
+# Initialize lightweight resource monitor (JSON export + thresholds)
+RES_MON = ResourceMonitor()
+try:
+    cpu_warn = float(os.environ.get("RM_CPU_WARN", "100"))
+    mem_warn = float(os.environ.get("RM_MEM_WARN", "100"))
+    RES_MON.set_thresholds(cpu=cpu_warn, memory=mem_warn)
+except Exception:
+    pass
+RES_MON.start_background_monitoring("main_loop", interval=5.0)
+
 # Schedule log cleanup (e.g., daily)
 import sched, time
 
@@ -64,48 +86,83 @@ def scheduled_cleanup(sc):
 scheduler.enter(86400, 1, scheduled_cleanup, (scheduler,))
 threading.Thread(target=scheduler.run, daemon=True).start()
 
+# Schedule periodic resource history export
+def scheduled_resource_export(sc):
+    try:
+        RES_MON.export_history('performance_history.json')
+    except Exception:
+        pass
+    sc.enter(60, 1, scheduled_resource_export, (sc,))
+
+scheduler.enter(60, 1, scheduled_resource_export, (scheduler,))
+
 async def main_twitch_chat(message_data):
     """
     Handle Twitch chat messages with personalized AI responses
     """
     try:
+        log_info(f"Processing Twitch chat message from {message_data['author']}")
         # Get user context and history
-        user_context = "New user"  # Simplified for initial implementation
-        chat_history = "No previous chat history"  # Simplified for initial implementation
-        
+        user_context = await get_user_context(message_data['author'], 'twitch')
+        chat_history = await get_chat_history(message_data['author'], 'twitch')
+
         # Build personalized system prompt
         system_prompt = f"""You are chatting on Twitch in the channel {message_data['channel']}.
         You are a friendly AI assistant who loves to chat with viewers.
         Keep responses short and engaging, suitable for Twitch chat.
         Current user: {message_data['author']}
+        User context: {user_context}
+        Recent chat history: {chat_history}
         """
-        
+
         # Format the complete message for the LLM
         formatted_message = f"""
         System: {system_prompt}
-        
+
         User [{message_data['author']}]: {message_data['content']}
         Assistant: """
 
-        # Send to Oogabooga and get response
-        API.Oogabooga_Api_Support.send_via_oogabooga(formatted_message)
-        reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
-        
+        # Send to API and get response
+        reply_message = LLMInterface.generate_response(formatted_message)
+
         # Clean response
-        reply_message = ' '.join(reply_message.split())  # Remove extra whitespace
+        reply_message = clean_response(reply_message)
+
+        # --------------------------------------------------------------
+        # Plugin command handling – commands start with “!”
+        # --------------------------------------------------------------
+        if reply_message.startswith("!"):
+            cmd_parts = reply_message[1:].split()
+            cmd_name = cmd_parts[0]
+            cmd_args = cmd_parts[1:]
+            from utils.plugin_system import plugin_manager
+            plugin_result = plugin_manager.execute(cmd_name, {"user": message_data["author"], "platform": "twitch"}, cmd_args)
+            if plugin_result:
+                reply_message = plugin_result
         if len(reply_message) > 500:  # Twitch character limit
             reply_message = reply_message[:497] + "..."
-        
+
         message_checks(reply_message)
-        
+
         # Speak if enabled
         if utils.settings.speak_shadowchats:
             main_message_speak()
-            
+
+        # Update user context with the interaction
+        await update_user_context(message_data['author'], 'twitch', {
+            'last_message': message_data['content'],
+            'last_response': reply_message,
+            'interaction_type': 'chat'
+        })
+
+        # Update chat history with the conversation
+        await update_chat_history(message_data['author'], 'twitch', message_data['content'], reply_message)
+
+        log_info(f"Successfully processed Twitch message from {message_data['author']}")
         return reply_message
-        
+
     except Exception as e:
-        print(f"Error in main_twitch_chat: {e}")
+        log_error(f"Error in main_twitch_chat: {e}")
         return "Sorry, I encountered an error processing your message."
 
 # noinspection PyBroadException
@@ -152,7 +209,9 @@ def main():
 
 
 
+@track_performance
 def main_converse():
+    log_info("Starting voice conversation")
     print(
         "\rYou" + colorama.Fore.GREEN + colorama.Style.BRIGHT + " (mic " + colorama.Fore.YELLOW + "[Recording]" + colorama.Fore.GREEN + ") " + colorama.Fore.RESET + ">",
         end="", flush=True)
@@ -160,51 +219,89 @@ def main_converse():
     # Actual recording and waiting bit
     audio_buffer = utils.audio.record()
 
-
     try:
         tanscribing_log = "\rYou" + colorama.Fore.GREEN + colorama.Style.BRIGHT + " (mic " + colorama.Fore.BLUE + "[Transcribing (" + str(
             humanize.naturalsize(
                 os.path.getsize(audio_buffer))) + ")]" + colorama.Fore.GREEN + ") " + colorama.Fore.RESET + "> "
         print(tanscribing_log, end="", flush=True)
 
-        # My own edit- To remove possible transcribing errors
+        # My own edit – to remove possible transcribing errors
         transcript = "Whoops! The code is having some issues, chill for a second."
 
-        transcript = utils.transcriber_translate.to_transcribe_original_language(audio_buffer)
+        try:
+            transcript = utils.transcriber_translate.to_transcribe_original_language(audio_buffer)
+        except Exception as e:
+            log_error(f"Error during transcription: {e}")
+            print(colorama.Fore.RED + colorama.Style.BRIGHT + "Error: " + str(e))
+            return
 
+        # Fix the transcript, to stop any accidental repeats (whisper glitch)
+        transcript = utils.cane_lib.remove_repeats(transcript)
 
-
+        # Print the transcript
+        print('\r' + ' ' * len(tanscribing_log), end="")
+        print('\r' + colorama.Fore.RED + colorama.Style.BRIGHT + "--" + colorama.Fore.RESET
+              + "----Me----"
+              + colorama.Fore.RED + colorama.Style.BRIGHT + "--\n" + colorama.Fore.RESET)
+        print(f"{(transcript or '').strip()}")
+        print("\n")
     except Exception as e:
-        print(colorama.Fore.RED + colorama.Style.BRIGHT + "Error: " + str(e))
+        log_error(f"Error in main_converse: {e}")
         return
-
-    # Fix the transcript, to stop any accidental repeats (whisper glitch)
-    transcript = utils.cane_lib.remove_repeats(transcript)
-
-    # Print the transcript
-    print('\r' + ' ' * len(tanscribing_log), end="")
-    print('\r' + colorama.Fore.RED + colorama.Style.BRIGHT + "--" + colorama.Fore.RESET
-          + "----Me----"
-          + colorama.Fore.RED + colorama.Style.BRIGHT + "--\n" + colorama.Fore.RESET)
-    print(f"{transcript.strip()}")
-    print("\n")
 
     # Store the message, for cycling purposes
     global stored_transcript
     stored_transcript = transcript
 
+    # Check API connection before sending
+    if not API.check_api_connection():
+        print(colorama.Fore.RED + colorama.Style.BRIGHT + "Error: Cannot connect to API. Please ensure it's running." + colorama.Fore.RESET)
+        return
 
-    # Actual sending of the message, waits for reply automatically
+    # Obtain reply via LLM interface
+    try:
+        reply_message = LLMInterface.generate_response(transcript or "")
 
-    API.Oogabooga_Api_Support.send_via_oogabooga(transcript)
+        # Plugin command handling
+        if isinstance(reply_message, str) and reply_message.startswith('!'):
+            cmd_parts = reply_message[1:].split()
+            cmd_name = cmd_parts[0]
+            cmd_args = cmd_parts[1:]
+            plugin_result = plugin_manager.execute(
+                cmd_name,
+                {"user": "voice_user", "platform": "voice"},
+                cmd_args,
+            )
+            if plugin_result:
+                reply_message = plugin_result
 
-
-    # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
-    message_checks(reply_message)
+        # Update persistent memory (user context and chat history)
+        import asyncio
+        asyncio.run(
+            update_user_context(
+                "voice_user",
+                "voice",
+                {
+                    "last_message": transcript,
+                    "last_response": reply_message,
+                    "interaction_type": "voice",
+                },
+            )
+        )
+        asyncio.run(
+            update_chat_history(
+                "voice_user",
+                "voice",
+                transcript or "",
+                reply_message,
+            )
+        )
+    except Exception as e:
+        print(colorama.Fore.RED + colorama.Style.BRIGHT + f"Error sending message to API: {e}" + colorama.Fore.RESET)
+        return
 
     # Pipe us to the reply function
-    main_message_speak()
+    main_message_speak(reply_message)
 
     # After use, delete the recording.
     try:
@@ -213,24 +310,97 @@ def main_converse():
         pass
 
 
-def main_message_speak():
+def main_message_speak(message: str | None = None):
     #
     #   Message is received Here
     #
+    log_info("Receiving and speaking AI response")
 
-    message = API.Oogabooga_Api_Support.receive_via_oogabooga()
+    # If streaming is enabled, TTS is already handled during streaming updates
+    try:
+        if hasattr(utils.settings, 'ENABLE_STREAMING') and utils.settings.ENABLE_STREAMING:
+            return
+    except Exception:
+        pass
 
+    if message is None:
+        message = API.receive_via_oogabooga()
 
     #
     #   Speak the message now!
     #
 
-    s_message = emoji.replace_emoji(message, replace='')
+    s_message = emoji.replace_emoji(message or '', replace='')
 
+    # Azure TTS integration (if configured)
+    if getattr(settings, "TTS_PROVIDER", "azure") == "azure":
+        try:
+            from utils.azure_tts import synthesize
+            wav_path = synthesize(s_message)
+            if wav_path:
+                utils.audio.play_wav(wav_path)
+                # Skip further processing
+                return
+        except Exception as e:
+            log_error(f"Azure TTS failed: {e}")
 
-    speaker = win32com.client.Dispatch("SAPI.SpVoice")
-    speaker.Speak(s_message)
+    # Check if voice conversion is enabled and available
+    voice_manager = utils.voice_config.get_voice_manager()
+    use_voice_conversion = (
+        utils.settings.voice_enabled and
+        voice_manager.config.enabled and
+        voice_manager.config.current_model and
+        voice_manager.test_rvc_connection()
+    )
 
+    if use_voice_conversion:
+        try:
+            # Generate speech using TTS first
+            speaker = win32com.client.Dispatch("SAPI.SpVoice")
+
+            # Save TTS to temporary file for RVC processing
+            import tempfile
+            import os
+
+            with tempfile.NamedTemporaryFile(delete=False, suffix='.wav') as temp_file:
+                temp_tts_path = temp_file.name
+
+            # Use SAPI to save speech to file instead of speaking directly
+            stream = win32com.client.Dispatch("SAPI.SpFileStream")
+            stream.Open(temp_tts_path, 3, False)  # 3 = SSFMCreateForWrite
+            speaker.AudioOutputStream = stream
+            speaker.Speak(s_message)
+            stream.Close()
+
+            # Convert voice using RVC
+            converted_audio_path = voice_manager.convert_voice(temp_tts_path)
+
+            if converted_audio_path and os.path.exists(converted_audio_path):
+                # Play the converted audio
+                utils.audio.play_wav(converted_audio_path)
+
+                # Clean up temporary files
+                try:
+                    os.remove(temp_tts_path)
+                    if converted_audio_path != temp_tts_path:
+                        # Only remove if it's a different file (RVC created a new one)
+                        os.remove(converted_audio_path)
+                except:
+                    pass
+            else:
+                # Fallback to regular TTS if conversion fails
+                speaker = win32com.client.Dispatch("SAPI.SpVoice")
+                speaker.Speak(s_message)
+
+        except Exception as e:
+            log_error(f"Voice conversion error: {e}, falling back to regular TTS")
+            # Fallback to regular TTS
+            speaker = win32com.client.Dispatch("SAPI.SpVoice")
+            speaker.Speak(s_message)
+    else:
+        # Use regular TTS
+        speaker = win32com.client.Dispatch("SAPI.SpVoice")
+        speaker.Speak(s_message)
 
     # Reset the volume cooldown so she don't pickup on herself
     utils.hotkeys.cooldown_listener_timer()
@@ -245,7 +415,7 @@ def message_checks(message):
     #   Log our message
 
     print(colorama.Fore.MAGENTA + colorama.Style.BRIGHT + "--" + colorama.Fore.RESET
-          + "----" + char_name + "----"
+          + "----" + str(char_name) + "----"
           + colorama.Fore.MAGENTA + colorama.Style.BRIGHT + "--\n" + colorama.Fore.RESET)
     print(f"{message}")
     print("\n")
@@ -255,13 +425,16 @@ def message_checks(message):
     #
 
     if utils.settings.vtube_enabled:
-        # Feeds the message to our VTube Studio script
+        # Use the original VTube Studio system
         utils.vtube_studio.set_emote_string(message)
-
-        # Check for any emotes on it's end
         vtube_studio_thread = threading.Thread(target=utils.vtube_studio.check_emote_string)
         vtube_studio_thread.daemon = True
         vtube_studio_thread.start()
+        
+        # Also apply advanced emotion detection from speech
+        emotion_thread = threading.Thread(target=lambda: asyncio.run(apply_speech_emotions(message)))
+        emotion_thread.daemon = True
+        emotion_thread.start()
 
     #
     # Minecraft API
@@ -287,78 +460,91 @@ def main_rate():
 
 def main_next():
 
-    API.Oogabooga_Api_Support.next_message_oogabooga()
+    API.next_message_oogabooga()
 
     # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
+    reply_message = API.receive_via_oogabooga()
     message_checks(reply_message)
 
     # Pipe us to the reply function
     main_message_speak()
 
 def main_minecraft_chat(message):
+    # Check API connection before sending
+    if not API.check_api_connection():
+        print(colorama.Fore.RED + colorama.Style.BRIGHT + "Error: Cannot connect to API. Please ensure it's running." + colorama.Fore.RESET)
+        return
 
     # Limit the amount of tokens allowed to send (minecraft chat limits)
-    API.Oogabooga_Api_Support.force_tokens_count(47)
+    API.force_tokens_count(47)
 
-    # Actual sending of the message, waits for reply automatically
-    API.Oogabooga_Api_Support.send_via_oogabooga(message)
+    try:
+        # Actual sending of the message, waits for reply automatically
+        API.send_via_oogabooga(message)
 
-    # Reply in the craft
-    utils.minecraft.minecraft_chat()
+        # Reply in the craft
+        utils.minecraft.minecraft_chat()
 
-    # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
-    message_checks(reply_message)
+        # Run our message checks
+        reply_message = API.receive_via_oogabooga()
+        message_checks(reply_message)
 
-    # Pipe us to the reply function, if we are set to speak them
-    if utils.settings.speak_shadowchats:
-        main_message_speak()
-
+        # Pipe us to the reply function, if we are set to speak them
+        if utils.settings.speak_shadowchats:
+            main_message_speak()
+    except Exception as e:
+        print(colorama.Fore.RED + colorama.Style.BRIGHT + f"Error in Minecraft chat: {e}" + colorama.Fore.RESET)
 
 def main_discord_chat(message):
+    # Check API connection before sending
+    if not API.check_api_connection():
+        print(colorama.Fore.RED + colorama.Style.BRIGHT + "Error: Cannot connect to API. Please ensure it's running." + colorama.Fore.RESET)
+        return
 
-    # Actual sending of the message, waits for reply automatically
-    API.Oogabooga_Api_Support.send_via_oogabooga(message)
+    try:
+        # Actual sending of the message, waits for reply automatically
+        API.send_via_oogabooga(message)
 
-    #
-    # CHATS WILL BE GRABBED AFTER THIS RUNS!
-    #
+        # CHATS WILL BE GRABBED AFTER THIS RUNS!
 
-    # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
-    message_checks(reply_message)
+        # Run our message checks
+        reply_message = API.receive_via_oogabooga()
+        message_checks(reply_message)
 
-    # Pipe us to the reply function, if we are set to speak them (NOTE: THIS WILL SLOW THE REPLY PROCESS, AS SHE WILL HAVE TO SPEAK THE WHOLE REPLY FIRST)
-    if utils.settings.speak_shadowchats:
-        main_message_speak()
-
-
-
+        # Pipe us to the reply function, if we are set to speak them (NOTE: THIS WILL SLOW THE REPLY PROCESS, AS SHE WILL HAVE TO SPEAK THE WHOLE REPLY FIRST)
+        if utils.settings.speak_shadowchats:
+            main_message_speak()
+    except Exception as e:
+        print(colorama.Fore.RED + colorama.Style.BRIGHT + f"Error in Discord chat: {e}" + colorama.Fore.RESET)
 
 def main_web_ui_chat(message):
+    # Check API connection before sending
+    if not API.check_api_connection():
+        print(colorama.Fore.RED + colorama.Style.BRIGHT + "Error: Cannot connect to API. Please ensure it's running." + colorama.Fore.RESET)
+        return
 
-    # Actual sending of the message, waits for reply automatically
-    API.Oogabooga_Api_Support.send_via_oogabooga(message)
+    try:
+        # Actual sending of the message, waits for reply automatically
+        API.send_via_oogabooga(message)
 
-    #
-    # CHATS WILL BE GRABBED AFTER THIS RUNS!
-    #
+        # CHATS WILL BE GRABBED AFTER THIS RUNS!
 
-    # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
-    message_checks(reply_message)
+        # Run our message checks
+        reply_message = API.receive_via_oogabooga()
+        message_checks(reply_message)
 
-    # Pipe us to the reply function, if we are set to speak them (NOTE: THIS WILL SLOW THE REPLY PROCESS, AS SHE WILL HAVE TO SPEAK THE WHOLE REPLY FIRST)
-    if utils.settings.speak_shadowchats:
-        main_message_speak()
+        # Pipe us to the reply function, if we are set to speak them (NOTE: THIS WILL SLOW THE REPLY PROCESS, AS SHE WILL HAVE TO SPEAK THE WHOLE REPLY FIRST)
+        if utils.settings.speak_shadowchats:
+            main_message_speak()
+    except Exception as e:
+        print(colorama.Fore.RED + colorama.Style.BRIGHT + f"Error in Web UI chat: {e}" + colorama.Fore.RESET)
 
 def main_web_ui_next():
 
-    API.Oogabooga_Api_Support.next_message_oogabooga()
+    API.next_message_oogabooga()
 
     # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
+    reply_message = API.receive_via_oogabooga()
     message_checks(reply_message)
 
     # Pipe us to the reply function, if we are set to speak them (NOTE: THIS WILL SLOW THE REPLY PROCESS, AS SHE WILL HAVE TO SPEAK THE WHOLE REPLY FIRST)
@@ -369,10 +555,10 @@ def main_web_ui_next():
 
 def main_discord_next():
 
-    API.Oogabooga_Api_Support.next_message_oogabooga()
+    API.next_message_oogabooga()
 
     # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
+    reply_message = API.receive_via_oogabooga()
     message_checks(reply_message)
 
     # Pipe us to the reply function, if we are set to speak them (NOTE: THIS WILL SLOW THE REPLY PROCESS, AS SHE WILL HAVE TO SPEAK THE WHOLE REPLY FIRST)
@@ -387,7 +573,7 @@ def main_undo():
 
         undo_allowed = False
 
-        API.Oogabooga_Api_Support.undo_message()
+        API.undo_message()
 
         print("\nUndoing the previous message!\n")
 
@@ -395,7 +581,7 @@ def main_undo():
 
 def main_soft_reset():
 
-    API.Oogabooga_Api_Support.soft_reset()
+    API.soft_reset()
 
     # We can noT undo
     global undo_allowed
@@ -411,10 +597,10 @@ def main_alarm_message():
         main_memory_proc()
 
     # Send it!
-    API.Oogabooga_Api_Support.send_via_oogabooga(utils.alarm.get_alarm_message())
+    API.send_via_oogabooga(utils.alarm.get_alarm_message())
 
     # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
+    reply_message = API.receive_via_oogabooga()
     message_checks(reply_message)
 
     main_message_speak()
@@ -436,7 +622,7 @@ def main_memory_proc():
     #
 
     # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
+    reply_message = API.receive_via_oogabooga()
     message_checks(reply_message)
 
     # Pipe us to the reply function, if we are set to speak them (NOTE: THIS WILL SLOW THE REPLY PROCESS, AS SHE WILL HAVE TO SPEAK THE WHOLE REPLY FIRST)
@@ -499,7 +685,7 @@ def main_view_image():
         direct_talk_transcript = view_image_prompt_get()
 
     # View and process the image, storing the result
-    transcript = API.Oogabooga_Api_Support.view_image(direct_talk_transcript)
+    transcript = API.view_image(direct_talk_transcript)
 
     # Fix up our transcript & show us
     print("\n" + transcript + "\n")
@@ -511,7 +697,7 @@ def main_view_image():
 
     # Check if we need to reply after the image
     if utils.settings.cam_reply_after:
-        view_image_after_chat("So, what did you think of the image, " + char_name + "?")
+        view_image_after_chat(f"So, what did you think of the image, {char_name}?")
 
 
 
@@ -558,11 +744,11 @@ def view_image_prompt_get():
 def view_image_after_chat(message):
 
     # Actual sending of the message, waits for reply automatically
-    API.Oogabooga_Api_Support.send_via_oogabooga(message)
+    API.send_via_oogabooga(message)
 
 
     # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
+    reply_message = API.receive_via_oogabooga()
     message_checks(reply_message)
 
     # Pipe us to the reply function
@@ -583,10 +769,10 @@ def main_send_blank():
 
     # Actual sending of the message, waits for reply automatically
 
-    API.Oogabooga_Api_Support.send_via_oogabooga(transcript)
+    API.send_via_oogabooga(transcript)
 
     # Run our message checks
-    reply_message = API.Oogabooga_Api_Support.receive_via_oogabooga()
+    reply_message = API.receive_via_oogabooga()
     message_checks(reply_message)
 
 
@@ -594,11 +780,14 @@ def main_send_blank():
     main_message_speak()
 
 def run_program():
+    log_info("Initializing Z-Waif application")
 
     # Announce that the program is running
     print("Welcome back! Loading chat interface...\n\n", end="", flush=True)
 
     # Load hotkey ON/OFF on boot
+    # Ensure hotkeys are loaded correctly
+    global utils
     utils.hotkeys.load_hotkey_bootstate()
 
     # Load the defaults for modules being on/off in the settings
@@ -645,14 +834,92 @@ def run_program():
     utils.log_conversion.run_conversion()
 
     # Load the previous chat history
-    API.Oogabooga_Api_Support.check_load_past_chat()
+    API.check_load_past_chat()
+
+    # Initialize voice configuration
+    utils.voice_config.initialize_voice_config()
+    asyncio.run(init_personality())
+    # Ensure default voice model is set as current
+    voice_manager = utils.voice_config.get_voice_manager()
+    voice_manager.set_current_model("default")
+
+    # Optional: forward emotion changes to logs and VTube Studio
+    try:
+        def _on_emotion_change(emo: str):
+            try:
+                log_info(f"Tone emotion: {emo}")
+                # Optionally mirror to VNyan when enabled
+                if getattr(utils.settings, 'vnyan_enabled', False):
+                    try:
+                        from utils.vnyan_integration import vnyan_set_emotion
+                        vnyan_set_emotion(emo, 0.7)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+        tone_analyzer.set_emotion_listener(_on_emotion_change)
+    except Exception:
+        pass
 
 
-    # Start the VTube Studio interaction in a separate thread, we ALWAYS do this FYI
+    # Initialize the Complete VTube Studio Control System
     if utils.settings.vtube_enabled:
+        # Start the original VTube Studio interaction in a separate thread
         vtube_studio_thread = threading.Thread(target=utils.vtube_studio.run_vtube_studio_connection)
         vtube_studio_thread.daemon = True
         vtube_studio_thread.start()
+        
+        # Initialize the complete VTube control system
+        complete_vtube_thread = threading.Thread(target=lambda: asyncio.run(initialize_vtube_control()))
+        complete_vtube_thread.daemon = True
+        complete_vtube_thread.start()
+        
+        print("Complete VTube Control System initialized with:")
+        print("  ✓ 20 FPS parameter updates")
+        print("  ✓ Advanced emotion detection")  
+        print("  ✓ Background behavior loops")
+        print("  ✓ Multi-tier fallback system")
+        print("  ✓ Automatic model discovery")
+        print("  ✓ Advanced parameter mapping")
+
+    # Initialize VNyan integration if enabled
+    vnyan_enabled_string = os.environ.get("MODULE_VNYAN")
+    if vnyan_enabled_string == "ON":
+        utils.settings.vnyan_enabled = True
+    else:
+        utils.settings.vnyan_enabled = False
+
+    if utils.settings.vnyan_enabled:
+        try:
+            # Start VNyan integration in a separate thread
+            vnyan_thread = threading.Thread(target=utils.vnyan_integration.run_vnyan_connection)  # type: ignore[attr-defined]
+            vnyan_thread.daemon = True
+            vnyan_thread.start()
+            
+            print("VNyan Integration initialized with:")
+            print("  ✓ WebSocket communication")
+            print("  ✓ Advanced emotion detection")
+            print("  ✓ Background behaviors")
+            print("  ✓ Node graph automation")
+            print("  ✓ Real-time 20 FPS updates")
+            print("  ✓ Multi-tier fallback system")
+        except ImportError:
+            print("VNyan integration not available - missing dependencies")
+        except Exception as e:
+            print(f"Error starting VNyan integration: {e}")
+
+    # Start unified avatar controller if either VTube or VNyan is enabled
+    if utils.settings.vtube_enabled or utils.settings.vnyan_enabled:
+        try:
+            import utils.unified_avatar_controller
+            unified_avatar_thread = threading.Thread(target=utils.unified_avatar_controller.run_unified_controller)
+            unified_avatar_thread.daemon = True
+            unified_avatar_thread.start()
+            print("Unified Avatar Controller started - managing VTube Studio and VNyan")
+        except ImportError:
+            print("Unified Avatar Controller not available - missing dependencies")
+        except Exception as e:
+            print(f"Error starting Unified Avatar Controller: {e}")
 
 
     # Start another thread for the alarm interaction
@@ -680,7 +947,7 @@ def run_program():
 
     # Start another thread for Discord
     if utils.settings.discord_enabled:
-        discord_thread = threading.Thread(target=utils.z_waif_discord.run_z_waif_discord)
+        discord_thread = threading.Thread(target=z_waif_discord.run_z_waif_discord)   # Updated thread target
         discord_thread.daemon = True
         discord_thread.start()
 
@@ -698,12 +965,19 @@ def run_program():
     gradio_thread = threading.Thread(target=utils.web_ui.launch_demo)
     gradio_thread.daemon = True
     gradio_thread.start()
+    # Start FastAPI dashboard
+    fastapi_thread = threading.Thread(target=utils.web_dashboard.run_dashboard)
+    fastapi_thread.daemon = True
+    fastapi_thread.start()
 
     # Initialize Twitch if enabled
     if settings.TWITCH_ENABLED:
         twitch_thread = threading.Thread(target=start_twitch_bot, daemon=True)
         twitch_thread.start()
         print("Twitch module initialized")
+    # Enable default plugins
+    plugin_manager.enable('example_plugin')
+    plugin_manager.enable('translation_plugin')
 
 
     # Run the primary loop

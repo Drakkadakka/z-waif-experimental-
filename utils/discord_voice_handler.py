@@ -59,7 +59,7 @@ class DiscordVoiceHandler:
             del self.voice_clients[guild_id]
 
     async def play_audio(self, url, voice_client, after_callback=None):
-        """Play audio from URL"""
+        """Play audio from URL. If provided, after_callback will be invoked when playback ends."""
         try:
             print(f"Starting play_audio for URL: {url}")
             
@@ -108,7 +108,7 @@ class DiscordVoiceHandler:
                         audio_source = FFmpegPCMAudio(stream_url, **ffmpeg_options)
                         
                         print("Starting playback...")
-                        voice_client.play(audio_source, after=lambda e: asyncio.create_task(self.check_for_new_messages()))
+                        voice_client.play(audio_source, after=after_callback)
                         print("Playback started successfully")
                         
                 except Exception as e:
@@ -118,7 +118,7 @@ class DiscordVoiceHandler:
             else:
                 print("Non-YouTube URL detected")
                 audio_source = FFmpegPCMAudio(url)
-                voice_client.play(audio_source, after=lambda e: asyncio.create_task(self.check_for_new_messages()))
+                voice_client.play(audio_source, after=after_callback)
                 print("Direct URL playback started")
                 
         except Exception as e:
@@ -128,7 +128,9 @@ class DiscordVoiceHandler:
     async def text_to_speech(self, text, voice_client):
         """Convert text to speech and play in voice channel"""
         try:
-            # Generate TTS file
+            # Generate TTS file (humanized if enabled)
+            if settings.DISCORD_TTS_HUMANIZE:
+                text = self._humanize_text(text)
             temp_file = await self.generate_tts(text)
             
             # Play audio
@@ -157,6 +159,23 @@ class DiscordVoiceHandler:
         tts.save(str(temp_file))
         
         return temp_file
+
+    def _humanize_text(self, text: str) -> str:
+        """Insert small pauses and fillers to sound more natural."""
+        import random
+        min_ms = max(50, int(getattr(settings, 'DISCORD_TTS_MIN_PAUSE_MS', 120)))
+        max_ms = max(min_ms, int(getattr(settings, 'DISCORD_TTS_MAX_PAUSE_MS', 320)))
+        fillers = [", um,", ", uh,", ", you know,", "..."]
+        sentences = [s.strip() for s in text.split('.') if s.strip()]
+        out = []
+        for i, s in enumerate(sentences):
+            out.append(s)
+            if i != len(sentences) - 1:
+                if random.random() < 0.25:
+                    out.append(random.choice(fillers))
+                pause_ms = random.randint(min_ms, max_ms)
+                out.append(f" <break time='{pause_ms}ms'/> ")
+        return '. '.join(out)
         
     async def cleanup_old_files(self):
         """Clean up old temporary files"""
@@ -178,9 +197,11 @@ class DiscordVoiceHandler:
             # Print the reply message to the command line
             print(f"Reply from Oogabooga: {reply_message}")
             
-            # Send the reply message to the Discord channel
-            channel = self.client.get_channel(channel_id)  # Use the passed channel ID
-            await channel.send(reply_message)
+            # Send the reply message to the Discord channel if available
+            if channel_id is not None:
+                channel = self.client.get_channel(channel_id)
+                if channel is not None:
+                    await channel.send(reply_message)
             
             # Play the audio response using TTS
             await self.text_to_speech(reply_message, self.voice_clients[channel.guild.id])

@@ -7,27 +7,53 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 
 converted_log_count = 0
 
-#
-# For Importing SillyTaven chats. I used it for Character.AI, as an extension converted it to that format
-#
-
+# For importing SillyTavern chats converted to Character.AI JSONL format
 def run_conversion():
     logging.info("Running log conversion.")
     global converted_log_count
-    # Initialize temp_log as a list or dictionary based on your needs
-    temp_log = []  # or {} if you want to use a dictionary
 
-    # Example conversion logic (you need to replace this with your actual logic)
-    # Here, I'm assuming you want to read from some log file and convert it
-    log_file_path = "path/to/your/logfile.log"  # Update this path to your actual log file
-    if os.path.exists(log_file_path):
-        with open(log_file_path, 'r') as log_file:
-            for line in log_file:
-                # Process each line and append to temp_log
-                # This is just an example; adjust according to your log format
-                temp_log.append({"log_entry": line.strip()})
+    drop_dir = os.path.join("Logs", "Drop_Converts_Here")
+    if not os.path.isdir(drop_dir):
+        return
 
-    # Save the file
-    converted_log_count += 1
-    with open(f"Logs/ChatLog-Converted-{converted_log_count}.json", 'w') as outfile:
-        json.dump(temp_log, outfile, indent=4)
+    for file in os.listdir(drop_dir):
+        if file.endswith(".jsonl"):
+            path = os.path.join(drop_dir, file)
+            try:
+                with open(path, encoding="utf8") as f:
+                    data = [json.loads(line) for line in f]
+            except Exception as e:
+                logging.error(f"Failed to read {path}: {e}")
+                continue
+
+            # Convert to Z-Waif history format [[user, assistant], ...]
+            i = 1  # first line often header; skip
+            temp_log = [["[System L] Start of New Log!", ""]]
+            last_sender = "None"
+            temp_pair = ["", ""]
+
+            while i < len(data):
+                name = data[i].get("name", "")
+                mes = data[i].get("mes", "")
+
+                if name == "You":
+                    if last_sender == "You":
+                        temp_log.append(temp_pair)
+                        temp_pair = ["", ""]
+                    temp_pair[0] = mes
+                    last_sender = name
+                else:
+                    temp_pair[1] = mes
+                    last_sender = name
+                    temp_log.append(temp_pair)
+                    temp_pair = ["", ""]
+                i += 1
+
+            converted_log_count += 1
+            out_path = os.path.join("Logs", f"ChatLog-Converted-{converted_log_count}.json")
+            try:
+                with open(out_path, 'w', encoding="utf8") as outfile:
+                    json.dump(temp_log, outfile, indent=4, ensure_ascii=False)
+                logging.info(f"Converted {file} -> {out_path}")
+            except Exception as e:
+                logging.error(f"Failed to write {out_path}: {e}")

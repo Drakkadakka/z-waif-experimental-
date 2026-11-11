@@ -120,7 +120,7 @@ class MinecraftIntegration:
             return []
         try:
             messages = self.chat.get_history(limit=10)
-            return messages if messages else []
+            return list(messages) if messages else []
         except Exception as e:
             log_error(f"Failed to get Minecraft chat history: {e}")
             return []
@@ -128,15 +128,45 @@ class MinecraftIntegration:
 # Create singleton instance
 minecraft = MinecraftIntegration()
 
+# -------------------------------------------------------------------------
+# Compatibility wrappers for legacy calls used in main.py
+# -------------------------------------------------------------------------
+
+def check_for_command(message: str) -> None:
+    """Legacy wrapper for Minecraft command processing."""
+    minecraft.check_for_command(message)
+
+def minecraft_chat() -> bool:
+    """Legacy wrapper for Minecraft chat handling."""
+    return minecraft.minecraft_chat()
+
+def chat_check_loop():
+    """Legacy wrapper for Minecraft chat check loop.
+    This is a placeholder that runs a simple loop; real implementation can be added later.
+    """
+    import time
+    while True:
+        time.sleep(1)
+
 def initialize():
+    """Legacy wrapper for initializing Minecraft integration."""
+    return minecraft.connect()
     """Initialize Minecraft integration if possible"""
     return minecraft.connect()
 
 def send_chat(message: str) -> bool:
+    """Legacy wrapper for sending chat messages."""
+    return minecraft.send_message(message)
     """Send chat message if Minecraft is available"""
     return minecraft.send_message(message)
 
 def check_minecraft_window() -> bool:
+    """Legacy wrapper for checking Minecraft window."""
+    try:
+        import pygetwindow
+        return any('minecraft' in win.title.lower() for win in pygetwindow.getAllWindows())
+    except Exception:
+        return False
     """Check if Minecraft window is open"""
     try:
         import pygetwindow

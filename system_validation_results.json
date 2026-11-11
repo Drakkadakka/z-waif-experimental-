@@ -1,0 +1,131 @@
+{
+  "timestamp": "2025-12-12T01:56:27.845280",
+  "total_checks": 20,
+  "passed_checks": 18,
+  "failed_checks": 2,
+  "critical_errors": 0,
+  "warnings": 2,
+  "checks": [
+    {
+      "name": "Python Version",
+      "status": true,
+      "message": "Python 3.11.9 is compatible",
+      "severity": "info"
+    },
+    {
+      "name": "File: requirements.txt",
+      "status": true,
+      "message": "Found requirements.txt",
+      "severity": "info"
+    },
+    {
+      "name": "File: main.py",
+      "status": true,
+      "message": "Found main.py",
+      "severity": "info"
+    },
+    {
+      "name": "File: API/Oogabooga_Api_Support.py",
+      "status": true,
+      "message": "Found API/Oogabooga_Api_Support.py",
+      "severity": "info"
+    },
+    {
+      "name": "File: utils/",
+      "status": true,
+      "message": "Found utils/",
+      "severity": "info"
+    },
+    {
+      "name": "File: Configurables/SoftReset.json",
+      "status": true,
+      "message": "Found Configurables/SoftReset.json",
+      "severity": "info"
+    },
+    {
+      "name": "Env Var: CHARACTER_CARD",
+      "status": true,
+      "message": "Set to: Alexcia",
+      "severity": "info"
+    },
+    {
+      "name": "Env Var: YOUR_NAME",
+      "status": true,
+      "message": "Set to: You",
+      "severity": "info"
+    },
+    {
+      "name": "Env Var: TOKEN_LIMIT",
+      "status": true,
+      "message": "Set to: 4096",
+      "severity": "info"
+    },
+    {
+      "name": "Env Var: MESSAGE_PAIR_LIMIT",
+      "status": true,
+      "message": "Set to: 40",
+      "severity": "info"
+    },
+    {
+      "name": "Oogabooga API",
+      "status": false,
+      "message": "Cannot connect to Oogabooga API. Please ensure it's running on port 5000",
+      "severity": "warning"
+    },
+    {
+      "name": "VTube Studio API",
+      "status": false,
+      "message": "Cannot connect to VTube Studio API. Please ensure it's running on port 8001",
+      "severity": "warning"
+    },
+    {
+      "name": "Package: requests",
+      "status": true,
+      "message": "Package requests is installed",
+      "severity": "info"
+    },
+    {
+      "name": "Package: colorama",
+      "status": true,
+      "message": "Package colorama is installed",
+      "severity": "info"
+    },
+    {
+      "name": "Package: humanize",
+      "status": true,
+      "message": "Package humanize is installed",
+      "severity": "info"
+    },
+    {
+      "name": "Package: emoji",
+      "status": true,
+      "message": "Package emoji is installed",
+      "severity": "info"
+    },
+    {
+      "name": "Package: dotenv",
+      "status": true,
+      "message": "Package dotenv is installed",
+      "severity": "info"
+    },
+    {
+      "name": "Package: numpy",
+      "status": true,
+      "message": "Package numpy is installed",
+      "severity": "info"
+    },
+    {
+      "name": "Package: asyncio",
+      "status": true,
+      "message": "Package asyncio is installed",
+      "severity": "info"
+    },
+    {
+      "name": "Disk Space",
+      "status": true,
+      "message": "Available disk space: 108.0 GB",
+      "severity": "info"
+    }
+  ],
+  "system_ready": true
+}

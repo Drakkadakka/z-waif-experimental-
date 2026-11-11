@@ -21,7 +21,17 @@ class VoiceToneMapper:
             'fear': {'pitch': 1.3, 'energy': 0.9, 'tempo': 1.4}
         }
     
-    async def analyze_voice(self, audio_data: np.ndarray, sample_rate: int) -> VoiceToneAnalysis:
+    @staticmethod
+    def read_wav_file(path: str):
+        """Load a WAV file and return (audio_data, sample_rate)."""
+        sr, data = wavfile.read(path)
+        return data, sr
+
+    def get_emotion_features(self) -> Dict[str, Any]:
+        """Return emotion feature mapping (typed with Any for flexibility)."""
+        return self.emotion_features
+    
+    async def analyze_voice(self, audio_data: np.ndarray, sample_rate: int, target_emotion: Optional[str] = None) -> VoiceToneAnalysis:
         # Extract audio features
         pitch = librosa.pitch_tuning(y=audio_data)
         energy = np.mean(librosa.feature.rms(y=audio_data))
@@ -33,6 +43,9 @@ class VoiceToneMapper:
         
         # Calculate emotion probabilities
         emotion_probs = self._calculate_emotion_probabilities(pitch, energy, tempo, timbre)
+        if target_emotion and target_emotion in emotion_probs:
+            # Slightly bias towards the requested target emotion
+            emotion_probs[target_emotion] = float(min(1.0, emotion_probs[target_emotion] + 0.05))
         
         return VoiceToneAnalysis(
             pitch=float(pitch),

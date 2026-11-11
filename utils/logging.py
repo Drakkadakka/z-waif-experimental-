@@ -5,17 +5,26 @@ import time
 from functools import wraps
 from typing import Callable, Any
 
-# Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+# Ensure logs directory exists
+log_dir = "logs"
+os.makedirs(log_dir, exist_ok=True)
+
+# Configure logger
 app_logger = logging.getLogger('app')
+app_logger.setLevel(logging.INFO)
 
-# Create logs directory if it doesn't exist
-os.makedirs('logs', exist_ok=True)
-
-# Add file handler
-file_handler = logging.FileHandler('logs/app.log')
-file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
+# Create file handler with detailed formatter
+file_handler = logging.FileHandler(os.path.join(log_dir, "app.log"), mode='a')
+file_handler.setLevel(logging.DEBUG)
+file_formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(funcName)s:%(lineno)d - %(message)s")
+file_handler.setFormatter(file_formatter)
 app_logger.addHandler(file_handler)
+
+# Also log to console
+console_handler = logging.StreamHandler()
+console_handler.setLevel(logging.INFO)
+console_handler.setFormatter(file_formatter)
+app_logger.addHandler(console_handler)
 
 debug_log = "General Debug log will go here!\n\nAnd here!"
 rag_log = "RAG log will go here!"
@@ -48,6 +57,10 @@ def log_error(message: str):
     app_logger.error(message)
     update_debug_log(f"ERROR: {message}")
 
+def log_warning(message: str):
+    """Log warning level message"""
+    app_logger.warning(message)
+    update_debug_log(f"WARNING: {message}")
 def update_debug_log(text: str):
     global debug_log
     debug_log += "\n" + str(text)

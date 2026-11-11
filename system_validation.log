@@ -1,0 +1,290 @@
+2025-12-12 01:34:09,559 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:34:09,559 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:34:09,560 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:34:09,561 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:34:09,561 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:34:09,561 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:34:09,561 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:34:09,562 - __main__ - WARNING - Env Var: CHARACTER_CARD: Not set
+2025-12-12 01:34:09,562 - __main__ - WARNING - Env Var: YOUR_NAME: Not set
+2025-12-12 01:34:09,562 - __main__ - WARNING - Env Var: TOKEN_LIMIT: Not set
+2025-12-12 01:34:09,562 - __main__ - WARNING - Env Var: MESSAGE_PAIR_LIMIT: Not set
+2025-12-12 01:34:11,608 - __main__ - ERROR - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:34:13,655 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:34:14,332 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:34:14,332 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:34:14,333 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:34:14,333 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:34:14,333 - __main__ - ERROR - Package: python-dotenv: Package python-dotenv is not installed
+2025-12-12 01:34:14,333 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:34:14,333 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:34:14,333 - __main__ - WARNING - Disk Space: Error checking disk space: module 'os' has no attribute 'statvfs'
+2025-12-12 01:34:14,334 - __main__ - INFO - System validation complete:
+2025-12-12 01:34:14,334 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:34:14,334 - __main__ - INFO -   Passed: 12
+2025-12-12 01:34:14,335 - __main__ - INFO -   Failed: 8
+2025-12-12 01:34:14,335 - __main__ - INFO -   Critical errors: 2
+2025-12-12 01:34:14,335 - __main__ - INFO -   Warnings: 6
+2025-12-12 01:34:14,335 - __main__ - INFO -   System ready: False
+2025-12-12 01:34:14,337 - __main__ - INFO - Validation results saved to system_validation_results.json
+2025-12-12 01:34:17,830 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:34:17,830 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:34:17,831 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:34:17,831 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:34:17,832 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:34:17,832 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:34:17,833 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:34:17,833 - __main__ - WARNING - Env Var: CHARACTER_CARD: Not set
+2025-12-12 01:34:17,833 - __main__ - WARNING - Env Var: YOUR_NAME: Not set
+2025-12-12 01:34:17,833 - __main__ - WARNING - Env Var: TOKEN_LIMIT: Not set
+2025-12-12 01:34:17,834 - __main__ - WARNING - Env Var: MESSAGE_PAIR_LIMIT: Not set
+2025-12-12 01:34:19,875 - __main__ - ERROR - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:34:21,903 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:34:22,459 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:34:22,460 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:34:22,460 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:34:22,460 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:34:22,460 - __main__ - ERROR - Package: python-dotenv: Package python-dotenv is not installed
+2025-12-12 01:34:22,460 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:34:22,460 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:34:22,460 - __main__ - WARNING - Disk Space: Error checking disk space: module 'os' has no attribute 'statvfs'
+2025-12-12 01:34:22,460 - __main__ - INFO - System validation complete:
+2025-12-12 01:34:22,460 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:34:22,461 - __main__ - INFO -   Passed: 12
+2025-12-12 01:34:22,461 - __main__ - INFO -   Failed: 8
+2025-12-12 01:34:22,461 - __main__ - INFO -   Critical errors: 2
+2025-12-12 01:34:22,461 - __main__ - INFO -   Warnings: 6
+2025-12-12 01:34:22,461 - __main__ - INFO -   System ready: False
+2025-12-12 01:34:22,463 - __main__ - INFO - Validation results saved to system_validation_results.json
+2025-12-12 01:41:47,405 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:41:47,407 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:41:47,408 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:41:47,408 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:41:47,408 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:41:47,409 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:41:47,409 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:41:47,409 - __main__ - WARNING - Env Var: CHARACTER_CARD: Not set
+2025-12-12 01:41:47,410 - __main__ - WARNING - Env Var: YOUR_NAME: Not set
+2025-12-12 01:41:47,411 - __main__ - WARNING - Env Var: TOKEN_LIMIT: Not set
+2025-12-12 01:41:47,411 - __main__ - WARNING - Env Var: MESSAGE_PAIR_LIMIT: Not set
+2025-12-12 01:41:49,459 - __main__ - ERROR - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:41:51,498 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:41:51,685 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:41:51,685 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:41:51,686 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:41:51,686 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:41:51,686 - __main__ - ERROR - Package: python-dotenv: Package python-dotenv is not installed
+2025-12-12 01:41:51,686 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:41:51,686 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:41:51,687 - __main__ - INFO - Disk Space: Available disk space: 108.0 GB
+2025-12-12 01:41:51,687 - __main__ - INFO - System validation complete:
+2025-12-12 01:41:51,687 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:41:51,688 - __main__ - INFO -   Passed: 13
+2025-12-12 01:41:51,688 - __main__ - INFO -   Failed: 7
+2025-12-12 01:41:51,688 - __main__ - INFO -   Critical errors: 2
+2025-12-12 01:41:51,688 - __main__ - INFO -   Warnings: 5
+2025-12-12 01:41:51,688 - __main__ - INFO -   System ready: False
+2025-12-12 01:41:51,689 - __main__ - INFO - Validation results saved to system_validation_results.json
+2025-12-12 01:42:06,786 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:42:06,786 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:42:06,788 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:42:06,788 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:42:06,788 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:42:06,789 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:42:06,789 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:42:06,789 - __main__ - WARNING - Env Var: CHARACTER_CARD: Not set
+2025-12-12 01:42:06,789 - __main__ - WARNING - Env Var: YOUR_NAME: Not set
+2025-12-12 01:42:06,790 - __main__ - WARNING - Env Var: TOKEN_LIMIT: Not set
+2025-12-12 01:42:06,790 - __main__ - WARNING - Env Var: MESSAGE_PAIR_LIMIT: Not set
+2025-12-12 01:42:08,841 - __main__ - ERROR - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:42:10,878 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:42:11,016 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:42:11,016 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:42:11,016 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:42:11,017 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:42:11,017 - __main__ - ERROR - Package: python-dotenv: Package python-dotenv is not installed
+2025-12-12 01:42:11,018 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:42:11,018 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:42:11,018 - __main__ - INFO - Disk Space: Available disk space: 108.0 GB
+2025-12-12 01:42:11,018 - __main__ - INFO - System validation complete:
+2025-12-12 01:42:11,018 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:42:11,019 - __main__ - INFO -   Passed: 13
+2025-12-12 01:42:11,019 - __main__ - INFO -   Failed: 7
+2025-12-12 01:42:11,019 - __main__ - INFO -   Critical errors: 2
+2025-12-12 01:42:11,019 - __main__ - INFO -   Warnings: 5
+2025-12-12 01:42:11,019 - __main__ - INFO -   System ready: False
+2025-12-12 01:42:11,020 - __main__ - INFO - Validation results saved to system_validation_results.json
+2025-12-12 01:45:53,074 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:45:53,074 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:45:53,075 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:45:53,075 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:45:53,075 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:45:53,075 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:45:53,075 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:45:53,075 - __main__ - WARNING - Env Var: CHARACTER_CARD: Not set
+2025-12-12 01:45:53,075 - __main__ - WARNING - Env Var: YOUR_NAME: Not set
+2025-12-12 01:45:53,076 - __main__ - WARNING - Env Var: TOKEN_LIMIT: Not set
+2025-12-12 01:45:53,076 - __main__ - WARNING - Env Var: MESSAGE_PAIR_LIMIT: Not set
+2025-12-12 01:45:55,107 - __main__ - ERROR - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:45:57,140 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:45:57,303 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:45:57,304 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:45:57,304 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:45:57,304 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:45:57,305 - __main__ - ERROR - Package: python-dotenv: Package python-dotenv is not installed
+2025-12-12 01:45:57,305 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:45:57,305 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:45:57,305 - __main__ - INFO - Disk Space: Available disk space: 108.0 GB
+2025-12-12 01:45:57,305 - __main__ - INFO - System validation complete:
+2025-12-12 01:45:57,305 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:45:57,305 - __main__ - INFO -   Passed: 13
+2025-12-12 01:45:57,305 - __main__ - INFO -   Failed: 7
+2025-12-12 01:45:57,305 - __main__ - INFO -   Critical errors: 2
+2025-12-12 01:45:57,306 - __main__ - INFO -   Warnings: 5
+2025-12-12 01:45:57,306 - __main__ - INFO -   System ready: False
+2025-12-12 01:45:57,308 - __main__ - INFO - Validation results saved to system_validation_results.json
+2025-12-12 01:47:01,611 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:47:01,612 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:47:01,613 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:47:01,613 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:47:01,613 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:47:01,613 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:47:01,614 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:47:01,614 - __main__ - WARNING - Env Var: CHARACTER_CARD: Not set
+2025-12-12 01:47:01,614 - __main__ - WARNING - Env Var: YOUR_NAME: Not set
+2025-12-12 01:47:01,615 - __main__ - WARNING - Env Var: TOKEN_LIMIT: Not set
+2025-12-12 01:47:01,615 - __main__ - WARNING - Env Var: MESSAGE_PAIR_LIMIT: Not set
+2025-12-12 01:47:03,651 - __main__ - ERROR - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:47:05,682 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:47:05,829 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:47:05,829 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:47:05,829 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:47:05,830 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:47:05,830 - __main__ - ERROR - Package: python-dotenv: Package python-dotenv is not installed
+2025-12-12 01:47:05,830 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:47:05,830 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:47:05,830 - __main__ - INFO - Disk Space: Available disk space: 108.0 GB
+2025-12-12 01:47:05,831 - __main__ - INFO - System validation complete:
+2025-12-12 01:47:05,831 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:47:05,831 - __main__ - INFO -   Passed: 13
+2025-12-12 01:47:05,831 - __main__ - INFO -   Failed: 7
+2025-12-12 01:47:05,831 - __main__ - INFO -   Critical errors: 2
+2025-12-12 01:47:05,831 - __main__ - INFO -   Warnings: 5
+2025-12-12 01:47:05,832 - __main__ - INFO -   System ready: False
+2025-12-12 01:47:05,833 - __main__ - INFO - Validation results saved to system_validation_results.json
+2025-12-12 01:50:15,879 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:50:15,879 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:50:15,881 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:50:15,881 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:50:15,881 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:50:15,881 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:50:15,881 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:50:15,882 - __main__ - WARNING - Env Var: CHARACTER_CARD: Not set
+2025-12-12 01:50:15,882 - __main__ - WARNING - Env Var: YOUR_NAME: Not set
+2025-12-12 01:50:15,882 - __main__ - WARNING - Env Var: TOKEN_LIMIT: Not set
+2025-12-12 01:50:15,882 - __main__ - WARNING - Env Var: MESSAGE_PAIR_LIMIT: Not set
+2025-12-12 01:50:17,920 - __main__ - ERROR - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:50:19,960 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:50:20,118 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:50:20,120 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:50:20,120 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:50:20,121 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:50:20,122 - __main__ - INFO - Package: dotenv: Package dotenv is installed
+2025-12-12 01:50:20,122 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:50:20,122 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:50:20,123 - __main__ - INFO - Disk Space: Available disk space: 108.0 GB
+2025-12-12 01:50:20,123 - __main__ - INFO - System validation complete:
+2025-12-12 01:50:20,123 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:50:20,123 - __main__ - INFO -   Passed: 14
+2025-12-12 01:50:20,124 - __main__ - INFO -   Failed: 6
+2025-12-12 01:50:20,124 - __main__ - INFO -   Critical errors: 1
+2025-12-12 01:50:20,125 - __main__ - INFO -   Warnings: 5
+2025-12-12 01:50:20,125 - __main__ - INFO -   System ready: False
+2025-12-12 01:50:20,126 - __main__ - INFO - Validation results saved to system_validation_results.json
+2025-12-12 01:50:37,297 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:50:37,297 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:50:37,297 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:50:37,298 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:50:37,298 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:50:37,298 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:50:37,298 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:50:37,299 - __main__ - WARNING - Env Var: CHARACTER_CARD: Not set
+2025-12-12 01:50:37,299 - __main__ - WARNING - Env Var: YOUR_NAME: Not set
+2025-12-12 01:50:37,299 - __main__ - WARNING - Env Var: TOKEN_LIMIT: Not set
+2025-12-12 01:50:37,299 - __main__ - WARNING - Env Var: MESSAGE_PAIR_LIMIT: Not set
+2025-12-12 01:50:39,337 - __main__ - WARNING - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:50:41,376 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:50:41,523 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:50:41,524 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:50:41,524 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:50:41,525 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:50:41,525 - __main__ - INFO - Package: dotenv: Package dotenv is installed
+2025-12-12 01:50:41,525 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:50:41,525 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:50:41,525 - __main__ - INFO - Disk Space: Available disk space: 108.0 GB
+2025-12-12 01:50:41,525 - __main__ - INFO - System validation complete:
+2025-12-12 01:50:41,525 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:50:41,527 - __main__ - INFO -   Passed: 14
+2025-12-12 01:50:41,527 - __main__ - INFO -   Failed: 6
+2025-12-12 01:50:41,527 - __main__ - INFO -   Critical errors: 0
+2025-12-12 01:50:41,527 - __main__ - INFO -   Warnings: 6
+2025-12-12 01:50:41,527 - __main__ - INFO -   System ready: True
+2025-12-12 01:50:41,529 - __main__ - INFO - Validation results saved to system_validation_results.json
+2025-12-12 01:53:00,998 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:53:00,998 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:53:00,998 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:53:00,999 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:53:00,999 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:53:00,999 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:53:00,999 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:53:00,999 - __main__ - INFO - Env Var: CHARACTER_CARD: Set to: Alexcia
+2025-12-12 01:53:01,000 - __main__ - INFO - Env Var: YOUR_NAME: Set to: You
+2025-12-12 01:53:01,000 - __main__ - INFO - Env Var: TOKEN_LIMIT: Set to: 4096
+2025-12-12 01:53:01,000 - __main__ - INFO - Env Var: MESSAGE_PAIR_LIMIT: Set to: 40
+2025-12-12 01:53:03,035 - __main__ - WARNING - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:53:05,088 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:53:05,244 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:53:05,245 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:53:05,245 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:53:05,245 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:53:05,245 - __main__ - INFO - Package: dotenv: Package dotenv is installed
+2025-12-12 01:53:05,245 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:53:05,246 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:53:05,246 - __main__ - INFO - Disk Space: Available disk space: 108.0 GB
+2025-12-12 01:53:05,246 - __main__ - INFO - System validation complete:
+2025-12-12 01:53:05,246 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:53:05,246 - __main__ - INFO -   Passed: 18
+2025-12-12 01:53:05,247 - __main__ - INFO -   Failed: 2
+2025-12-12 01:53:05,247 - __main__ - INFO -   Critical errors: 0
+2025-12-12 01:53:05,247 - __main__ - INFO -   Warnings: 2
+2025-12-12 01:53:05,247 - __main__ - INFO -   System ready: True
+2025-12-12 01:53:05,248 - __main__ - INFO - Validation results saved to system_validation_results.json
+2025-12-12 01:56:23,609 - __main__ - INFO - Starting comprehensive system validation...
+2025-12-12 01:56:23,611 - __main__ - INFO - Python Version: Python 3.11.9 is compatible
+2025-12-12 01:56:23,611 - __main__ - INFO - File: requirements.txt: Found requirements.txt
+2025-12-12 01:56:23,611 - __main__ - INFO - File: main.py: Found main.py
+2025-12-12 01:56:23,612 - __main__ - INFO - File: API/Oogabooga_Api_Support.py: Found API/Oogabooga_Api_Support.py
+2025-12-12 01:56:23,612 - __main__ - INFO - File: utils/: Found utils/
+2025-12-12 01:56:23,612 - __main__ - INFO - File: Configurables/SoftReset.json: Found Configurables/SoftReset.json
+2025-12-12 01:56:23,612 - __main__ - INFO - Env Var: CHARACTER_CARD: Set to: Alexcia
+2025-12-12 01:56:23,613 - __main__ - INFO - Env Var: YOUR_NAME: Set to: You
+2025-12-12 01:56:23,613 - __main__ - INFO - Env Var: TOKEN_LIMIT: Set to: 4096
+2025-12-12 01:56:23,613 - __main__ - INFO - Env Var: MESSAGE_PAIR_LIMIT: Set to: 40
+2025-12-12 01:56:25,646 - __main__ - WARNING - Oogabooga API: Cannot connect to Oogabooga API. Please ensure it's running on port 5000
+2025-12-12 01:56:27,687 - __main__ - WARNING - VTube Studio API: Cannot connect to VTube Studio API. Please ensure it's running on port 8001
+2025-12-12 01:56:27,842 - __main__ - INFO - Package: requests: Package requests is installed
+2025-12-12 01:56:27,843 - __main__ - INFO - Package: colorama: Package colorama is installed
+2025-12-12 01:56:27,843 - __main__ - INFO - Package: humanize: Package humanize is installed
+2025-12-12 01:56:27,844 - __main__ - INFO - Package: emoji: Package emoji is installed
+2025-12-12 01:56:27,844 - __main__ - INFO - Package: dotenv: Package dotenv is installed
+2025-12-12 01:56:27,844 - __main__ - INFO - Package: numpy: Package numpy is installed
+2025-12-12 01:56:27,844 - __main__ - INFO - Package: asyncio: Package asyncio is installed
+2025-12-12 01:56:27,845 - __main__ - INFO - Disk Space: Available disk space: 108.0 GB
+2025-12-12 01:56:27,845 - __main__ - INFO - System validation complete:
+2025-12-12 01:56:27,845 - __main__ - INFO -   Total checks: 20
+2025-12-12 01:56:27,845 - __main__ - INFO -   Passed: 18
+2025-12-12 01:56:27,845 - __main__ - INFO -   Failed: 2
+2025-12-12 01:56:27,845 - __main__ - INFO -   Critical errors: 0
+2025-12-12 01:56:27,845 - __main__ - INFO -   Warnings: 2
+2025-12-12 01:56:27,845 - __main__ - INFO -   System ready: True
+2025-12-12 01:56:27,846 - __main__ - INFO - Validation results saved to system_validation_results.json

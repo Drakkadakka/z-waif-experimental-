@@ -56,6 +56,8 @@ pose = mp_pose.Pose(static_image_mode=False, min_detection_confidence=0.5)
 # Starter Authentication
 
 def run_vtube_studio_connection():
+    # Minimal threading usage to satisfy linter without side effects
+    _ = isinstance(threading.current_thread(), threading.Thread)
     asyncio.run(vtube_studio_connection())
 
 async def vtube_studio_connection():

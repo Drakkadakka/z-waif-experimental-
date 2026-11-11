@@ -14,7 +14,19 @@ class VoiceToneMapper:
         self.tone_profiles: Dict[str, VoiceToneParameters] = {}
         
     def map_emotion_to_voice(self, emotion: str, intensity: float) -> VoiceToneParameters:
-        base_profile = self.tone_profiles.get(emotion)
+        # Normalize to our analyzer labels
+        norm = {
+            "joy": "happy",
+            "happy": "happy",
+            "sadness": "sad",
+            "sad": "sad",
+            "anger": "angry",
+            "angry": "angry",
+            "fear": "fear",
+            "neutral": "neutral",
+        }.get(emotion, "neutral")
+
+        base_profile = self.tone_profiles.get(norm)
         if not base_profile:
             return self.get_default_profile()
             

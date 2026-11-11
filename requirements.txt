@@ -9,13 +9,13 @@ colorama>=0.4.6
 humanize>=4.7.0
 emoji>=2.9.0
 discord.py[voice]>=2.0.0
-requests~=2.31.0
+requests~=2.32.0
 python-dotenv~=1.0.0
 PyAudio~=0.2.14
 pydub~=0.25.1
 pyvts~=0.3.2
-numpy~=1.24.4
-fastapi==0.112.2
+numpy~=1.26.0
+fastapi==0.115.0
 twitchio>=2.8.2
 websockets>=11.0.3
 pathlib
@@ -27,22 +27,24 @@ torchaudio
 scipy
 gtts>=2.3.1
 PyNaCl>=1.5.0
-yt-dlp>=2023.12.30
+yt-dlp>=2024.12.13
 librosa  # For audio analysis
-transformers>=4.36.0
-Flask==2.2.3  # For creating the API
+transformers>=4.45.0
+Flask==3.0.0  # For creating the API
 Flask-Cors  # For handling CORS
 mediapipe  # For face and hand tracking
 APScheduler  # For scheduling tasks
 Pillow>=10.0.0
 textblob  # For context-aware emotional responses
-psutil>=5.9.0  # For system resource monitoring
+psutil>=6.0.0  # For system resource monitoring
 
 # For streaming support
 sseclient-py==1.7.2
 aiohttp>=3.8.1
 asyncio>=3.4.3
 requests>=2.31.0
+openai-whisper  # Whisper speech-to-text
+spotipy>=2.23.0  # Spotify control
 
 # For machine learning and acceleration
 accelerate>=0.25.0

@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "current_model": "mi-test",
+  "models": {
+    "mi-test": {
+      "name": "mi-test",
+      "path": "RVC/assets/weights\\mi-test.pth",
+      "index_path": "RVC/assets/indices\\mi-test.index",
+      "pitch": 0,
+      "formant": 0.0,
+      "index_rate": 0.0,
+      "volume_envelope": 0.0,
+      "protect": 0.0,
+      "f0_method": "fcpe",
+      "sample_rate": 40000,
+      "model_version": "v2"
+    }
+  },
+  "rvc_host": "",
+  "rvc_port": 8000,
+  "noise_reduction": false,
+  "crossfade_time": 0.05,
+  "block_time": 0.25,
+  "threshold": -60
+}

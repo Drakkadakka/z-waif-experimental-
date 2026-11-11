@@ -77,7 +77,7 @@ class PersonalityMetricsManager:
     async def initialize(self):
         """Async initialization method"""
         if not self.initialized:
-            await self.load_state()
+            self.load_state()
             self.initialized = True
 
     async def analyze_interaction_patterns(self) -> Dict[str, Any]:
@@ -111,7 +111,7 @@ class PersonalityMetricsManager:
             event.topic_coherence * 0.3,
             (event.creativity_score + event.empathy_score) * 0.2
         ]
-        return np.mean(factors)
+        return float(np.mean(factors))
 
     def _calculate_topic_coherence(self, event: InteractionEvent) -> float:
         """Evaluate topic consistency and development"""
@@ -183,8 +183,9 @@ class PersonalityMetricsManager:
             with open('personality_state.json', 'r') as f:
                 state = json.load(f)
                 self.profile.base_weights = {
-                    PersonalityDimension(k): float(v) 
+                    PersonalityDimension[k]: float(v)
                     for k, v in state.get('base_weights', {}).items()
+                    if k in PersonalityDimension.__members__
                 }
         except FileNotFoundError:
             logging.info("No previous personality state found. Starting fresh.")
@@ -195,12 +196,17 @@ class PersonalityMetricsManager:
             logging.error(f"Unexpected error loading personality state: {e}")
             self._initialize_default_weights()
 
+    def _initialize_default_weights(self) -> None:
+        """Initialize default base weights to 0.0 for all dimensions."""
+        for dim in PersonalityDimension:
+            self.profile.base_weights[dim] = 0.0
+    
     @ErrorBoundary.component()
     def save_state(self) -> None:
         """Save personality state to disk with error handling"""
         try:
             state = {
-                'base_weights': {k.value: float(v) for k, v in self.profile.base_weights.items()},
+                'base_weights': {k.name: float(v) for k, v in self.profile.base_weights.items()},
                 'timestamp': datetime.now().isoformat()
             }
             with open('personality_state.json', 'w') as f:
@@ -261,7 +267,7 @@ class PersonalityMetricsManager:
         
         # Add current weights
         for dim in PersonalityDimension:
-            metrics[dim.value] = self.profile.base_weights[dim]
+            metrics[dim.name] = self.profile.base_weights[dim]
             
         return metrics
 
@@ -291,7 +297,7 @@ class PersonalityMetricsManager:
         if magnitude < 0.2:
             return "Balanced"
         
-        trait_name = dominant[0].value.title()
+        trait_name = dominant[0].name.title()
         direction = "High" if dominant[1] > 0 else "Low"
         return f"{direction} {trait_name}"
 
@@ -329,7 +335,7 @@ def get_personality_metrics() -> Dict[str, Any]:
         
         # Add historical values for each dimension
         for dim in PersonalityDimension:
-            metrics[f'{dim.value}_history'] = [
+            metrics[f'{dim.name}_history'] = [
                 state.base_weights.get(dim, 0.0)
                 for state in _manager.personality_states
             ]
@@ -346,9 +352,10 @@ def update_personality_weights(weights: Dict[str, float]) -> None:
     """Update personality weights manually"""
     for dim_name, value in weights.items():
         try:
-            dim = PersonalityDimension(dim_name)
+            # Use the enum member name to retrieve the correct PersonalityDimension
+            dim = PersonalityDimension[dim_name]
             _manager.profile.base_weights[dim] = np.clip(float(value), -1.0, 1.0)
-        except (ValueError, KeyError):
+        except (KeyError, ValueError):
             logging.warning(f"Invalid personality dimension: {dim_name}")
     _manager.save_state()
 
@@ -374,7 +381,7 @@ async def record_interaction(
     
     # Apply emotion to VTube Studio
     vtuber = VTuberIntegration()
-    await vtuber.apply_emotion_expression(emotion, intensity)
+    await vtuber.apply_emotion_expression([emotion], intensity)
 
 def get_interaction_patterns() -> Dict[str, Any]:
     """Get current interaction patterns and analysis"""

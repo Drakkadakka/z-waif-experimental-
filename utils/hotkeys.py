@@ -79,6 +79,11 @@ keyboard.on_press_key("X", lambda _:input_cancel_image())
 
 keyboard.on_press_key("B", lambda _:input_send_blank())
 
+# Voice Configuration Hotkeys
+keyboard.on_press_key("V", lambda _:input_toggle_voice_conversion())
+keyboard.on_press_key("N", lambda _:input_next_voice_model())
+keyboard.on_press_key("F", lambda _:input_show_voice_models())  # Use F key instead of shift+v
+
 def load_hotkey_bootstate():
 
     HOTKEYS_BOOT = os.environ.get("HOTKEYS_BOOT")
@@ -369,6 +374,83 @@ def chat_input_await():
         else:
             time.sleep(0.02)
 
+
+# Voice Configuration Functions
+def input_toggle_voice_conversion():
+    """Toggle voice conversion on/off"""
+    try:
+        from utils.voice_config import get_voice_manager
+        voice_manager = get_voice_manager()
+        voice_manager.config.enabled = not voice_manager.config.enabled
+        voice_manager.save_config()
+
+        status = "enabled" if voice_manager.config.enabled else "disabled"
+        print(f"\nVoice conversion {status}")
+        logging.info(f"Voice conversion {status}")
+    except Exception as e:
+        print(f"\nError toggling voice conversion: {e}")
+        logging.error(f"Error toggling voice conversion: {e}")
+
+def input_next_voice_model():
+    """Switch to next available voice model"""
+    try:
+        from utils.voice_config import get_voice_manager
+        voice_manager = get_voice_manager()
+        models = voice_manager.get_available_models()
+
+        if not models:
+            print("\nNo voice models available")
+            return
+
+        current_model = voice_manager.config.current_model
+        if current_model in models:
+            current_index = models.index(current_model)
+            next_index = (current_index + 1) % len(models)
+            next_model = models[next_index]
+        else:
+            next_model = models[0]
+
+        voice_manager.set_current_model(next_model)
+        print(f"\nSwitched to voice model: {next_model}")
+        logging.info(f"Switched to voice model: {next_model}")
+    except Exception as e:
+        print(f"\nError switching voice model: {e}")
+        logging.error(f"Error switching voice model: {e}")
+
+def input_show_voice_models():
+    """Show available voice models and current selection"""
+    try:
+        from utils.voice_config import get_voice_manager
+        voice_manager = get_voice_manager()
+        models = voice_manager.get_available_models()
+        current_model = voice_manager.config.current_model
+
+        print("\n" + "="*50)
+        print("VOICE MODELS")
+        print("="*50)
+
+        if not models:
+            print("No voice models available")
+            print("Run voice configuration setup to add models")
+        else:
+            for i, model in enumerate(models):
+                marker = " → " if model == current_model else "   "
+                print(f"{marker}{i+1}. {model}")
+
+            print(f"\nCurrent model: {current_model or 'None'}")
+            print(f"Voice conversion: {'Enabled' if voice_manager.config.enabled else 'Disabled'}")
+
+            # Test RVC connection
+            if voice_manager.test_rvc_connection():
+                print("RVC Status: Connected")
+            else:
+                print("RVC Status: Disconnected")
+
+        print("="*50)
+
+    except Exception as e:
+        print(f"\nError showing voice models: {e}")
+        logging.error(f"Error showing voice models: {e}")
 
 def check_hotkeys():
     logging.info("Checking hotkeys.")

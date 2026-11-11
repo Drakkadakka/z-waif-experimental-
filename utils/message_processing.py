@@ -22,13 +22,16 @@ def process_input(input_data):
 def clean_response(response: str) -> str:
     logging.info("Cleaning response.")
     """Clean and format AI response for Twitch chat."""
+    # Collapse whitespace
     response = ' '.join(response.split())
     
     # Truncate if too long (Twitch has a 500 char limit)
     if len(response) > 500:
         response = response[:497] + "..."
-        
-    # Remove any potential unsafe content
-    # TODO: Add more content filtering as needed
     
-    return response 
+    # Simple content filtering: replace banned words with asterisks
+    banned_words = ["badword1", "badword2"]
+    for word in banned_words:
+        response = response.replace(word, "*" * len(word))
+    
+    return response

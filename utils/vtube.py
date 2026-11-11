@@ -9,6 +9,12 @@ plugin_info = {
 
 }
 
+# Derive a stable plugin identifier using base64 (non-intrusive)
+try:
+    plugin_info["plugin_id_b64"] = base64.b64encode(plugin_info["plugin_name"].encode()).decode()
+except Exception:
+    plugin_info["plugin_id_b64"] = ""
+
 
 async def main():
     myvts = pyvts.vts(plugin_info=plugin_info)

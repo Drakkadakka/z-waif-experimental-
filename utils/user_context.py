@@ -1,21 +1,13 @@
-import logging
+from utils.persistent_memory import get_user_context as _get_user_context, update_user_context as _update_user_context
 
-# Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
-
-async def get_user_context(username: str, platform: str) -> str:
+async def get_user_context(username: str, platform: str):
     """
-    Retrieve or create user context for personalization
+    Async wrapper for persistent memory get_user_context.
     """
-    logging.info(f"Retrieving user context for {username} on {platform}.")
-    # TODO: Implement user context storage (e.g., SQLite, JSON file)
-    # This should store user preferences, interaction style, topics of interest
-    return "New user" # Placeholder
+    return _get_user_context(username, platform)
 
 async def update_user_context(username: str, platform: str, new_data: dict):
     """
-    Update user context with new information
+    Async wrapper for persistent memory update_user_context.
     """
-    logging.info(f"Updating user context for {username} on {platform}.")
-    # TODO: Implement context updating
-    pass 
+    _update_user_context(username, platform, new_data)
