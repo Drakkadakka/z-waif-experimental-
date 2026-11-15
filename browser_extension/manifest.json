@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Z-Waif Companion",
+  "version": "1.0.0",
+  "description": "Ask your Z-Waif AI about the page you're on. Talks to the local Z-Waif browser bridge.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["http://127.0.0.1:8765/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Z-Waif"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

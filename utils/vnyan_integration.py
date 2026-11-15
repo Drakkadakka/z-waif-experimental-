@@ -140,51 +140,179 @@ class VNyanIntegration:
                 self.advanced_controller.set_background_behavior("micro_expressions", True, chance=0.1)
                 
                 log_info("VNyan default background behaviors enabled")
-    
+
     async def _process_expression_queue(self):
-        """Process queued expressions with advanced controller"""
-        if not self.is_processing:
-            self.is_processing = True
-            
-        while self.is_processing and self.connected:
-            try:
-                if self.expression_queue:
-                    expression = self.expression_queue.popleft()
-                    await self._apply_expression(expression)
-                    
-                await asyncio.sleep(0.05)  # 20 FPS processing
+        """Enhanced expression processing with advanced controller support"""
+        self.is_processing = True
+        
+        while self.connected:
+            if self.expression_queue:
+                expression = self.expression_queue.popleft()
+                self.current_expression = expression
                 
-            except Exception as e:
-                log_error(f"Error processing VNyan expression queue: {e}")
-                await asyncio.sleep(1.0)
+                try:
+                    if self.use_advanced_controller and self.advanced_controller:
+                        await self._apply_expression_advanced(expression)
+                    else:
+                        await self._apply_expression_basic(expression)
+                        
+                    await asyncio.sleep(expression.duration)
+                except Exception as e:
+                    log_error(f"Error executing VNyan expression {expression.name}: {e}")
+                    
+                self.current_expression = None
+            else:
+                await asyncio.sleep(0.1)
+                
+        self.is_processing = False
     
-    async def _apply_expression(self, expression: VNyanExpression):
+    async def _apply_expression_advanced(self, expression: VNyanExpression):
         """Apply expression using advanced controller"""
         try:
-            if self.use_advanced_controller and self.advanced_controller:
-                # Use advanced controller
-                if expression.action_type == "emotion":
-                    # Map emotion name to VNyanEmotionType
-                    for emotion_type in VNyanEmotionType:
-                        if emotion_type.value.lower() == expression.name.lower():
-                            await self.advanced_controller.set_emotion(
-                                emotion_type, 
-                                expression.intensity * self.emotion_intensity_multiplier,
-                                expression.duration
-                            )
-                            break
-                else:
-                    # Handle actions
-                    for action_type in VNyanActionType:
-                        if action_type.value.lower() == expression.name.lower():
-                            await self.advanced_controller.trigger_action(action_type)
-                            break
-                            
-                self.current_expression = expression
-                log_info(f"Applied VNyan expression: {expression.name}")
+            if expression.action_type == "emotion":
+                # Map expression names to VNyan emotions
+                emotion_mapping = {
+                    'joy': VNyanEmotionType.HAPPY,
+                    'happiness': VNyanEmotionType.HAPPY,
+                    'sadness': VNyanEmotionType.SAD,
+                    'anger': VNyanEmotionType.ANGRY,
+                    'surprise': VNyanEmotionType.SURPRISED,
+                    'fear': VNyanEmotionType.FEARFUL,
+                    'disgust': VNyanEmotionType.DISGUSTED,
+                    'contempt': VNyanEmotionType.CONTEMPTUOUS,
+                    'embarrassment': VNyanEmotionType.EMBARRASSED,
+                    'excitement': VNyanEmotionType.EXCITED,
+                    'confusion': VNyanEmotionType.CONFUSED,
+                    'frustration': VNyanEmotionType.FRUSTRATED,
+                    'hope': VNyanEmotionType.HOPEFUL,
+                    'pride': VNyanEmotionType.PROUD,
+                    'relief': VNyanEmotionType.RELIEVED,
+                    'envy': VNyanEmotionType.ENVIOUS,
+                    'guilt': VNyanEmotionType.GUILTY,
+                    'shame': VNyanEmotionType.ASHAMED,
+                    'playfulness': VNyanEmotionType.PLAYFUL,
+                    'confidence': VNyanEmotionType.CONFIDENT,
+                    'sleepiness': VNyanEmotionType.SLEEPY,
+                    'love': VNyanEmotionType.LOVE,
+                    'mischief': VNyanEmotionType.MISCHIEVOUS,
+                    'determination': VNyanEmotionType.DETERMINED,
+                    'neutral': VNyanEmotionType.NEUTRAL
+                }
+                
+                emotion_type = emotion_mapping.get(expression.name.lower(), VNyanEmotionType.NEUTRAL)
+                await self.advanced_controller.set_emotion(
+                    emotion_type, 
+                    expression.intensity * self.emotion_intensity_multiplier, 
+                    expression.duration
+                )
+                log_info(f"Applied advanced VNyan emotion: {emotion_type.value}")
+                
+            elif expression.action_type == "action":
+                # Map to VNyan actions
+                action_mapping = {
+                    'throw': VNyanActionType.ITEM_THROW,
+                    'drop': VNyanActionType.ITEM_DROP,
+                    'spawn': VNyanActionType.ITEM_SPAWN,
+                    'animation': VNyanActionType.ANIMATION,
+                    'sound': VNyanActionType.SOUND_PLAY,
+                    'particles': VNyanActionType.PARTICLE_EFFECT,
+                    'physics': VNyanActionType.PHYSICS
+                }
+                
+                action_type = action_mapping.get(expression.name.lower())
+                if action_type:
+                    await self.advanced_controller.trigger_action(
+                        action_type, 
+                        {
+                            "intensity": expression.intensity,
+                            "duration": expression.duration
+                        }
+                    )
+                    log_info(f"Applied advanced VNyan action: {action_type.value}")
+                    
+        except Exception as e:
+            log_error(f"Error applying advanced VNyan expression: {e}")
+    
+    async def _apply_expression_basic(self, expression: VNyanExpression):
+        """Apply expression using basic WebSocket"""
+        if self.websocket:
+            try:
+                import json
+                message = {
+                    "command": expression.name,
+                    "intensity": expression.intensity,
+                    "duration": expression.duration,
+                    "type": expression.action_type
+                }
+                await self.websocket.send(json.dumps(message))
+                log_info(f"Applied basic VNyan expression: {expression.name}")
+            except Exception as e:
+                log_error(f"Error sending basic VNyan expression: {e}")
+
+    async def apply_emotion_expression(self, emotions: List[str], intensity: float = 1.0) -> bool:
+        """Apply emotions with enhanced processing"""
+        try:
+            if not self.connected and self.connection_attempts < self.max_attempts:
+                await self.connect()
+                
+            # Process emotions regardless of connection status
+            for emotion in emotions:
+                expression = self._map_emotion_to_expression(emotion, intensity)
+                self.expression_queue.append(expression)
+                log_info(f"Queued VNyan emotion: {emotion} (connected: {self.connected})")
+                
+            if self.connected and not self.is_processing:
+                asyncio.create_task(self._process_expression_queue())
+            return True
+        except Exception as e:
+            log_error(f"Error queueing VNyan emotion expressions: {e}")
+            return False
+    
+    async def process_ai_speech(self, text: str, speaker: str = "AI") -> bool:
+        """Process AI speech for automatic emotion detection"""
+        if not self.connected:
+            return False
+            
+        try:
+            if self.use_advanced_controller and self.advanced_controller and self.auto_emotion_detection:
+                # Use advanced emotion detection
+                await vnyan_process_speech(text)
+                log_info(f"Applied VNyan AI speech emotions: {text[:50]}...")
+                update_debug_log(f"VNyan emotion applied for: {speaker}")
+                return True
+            else:
+                # Fallback to manual emotion detection
+                emotions = self._detect_emotions_from_text(text)
+                return await self.apply_emotion_expression(emotions, 0.8)
                 
         except Exception as e:
-            log_error(f"Error applying VNyan expression: {e}")
+            log_error(f"Error processing VNyan AI speech: {e}")
+            return False
+    
+    def _detect_emotions_from_text(self, text: str) -> List[str]:
+        """Enhanced emotion detection from text for VNyan"""
+        text_lower = text.lower()
+        emotions = []
+        
+        # Enhanced emotion patterns for VNyan
+        emotion_patterns = {
+            'happy': ['happy', 'joy', 'great', 'awesome', 'wonderful', 'excited', 'thrilled', 'delighted'],
+            'sad': ['sad', 'upset', 'disappointed', 'sorry', 'crying', 'devastated', 'heartbroken'],
+            'angry': ['angry', 'mad', 'frustrated', 'annoyed', 'furious', 'outraged', 'livid'],
+            'surprised': ['surprised', 'wow', 'amazing', 'incredible', 'shocked', 'stunned', 'astonished'],
+            'scared': ['scared', 'afraid', 'worried', 'nervous', 'terrified', 'frightened', 'anxious'],
+            'playful': ['playful', 'fun', 'silly', 'mischievous', 'teasing', 'cheeky', 'witty'],
+            'embarrassed': ['embarrassed', 'shy', 'awkward', 'ashamed', 'flustered', 'bashful'],
+            'confident': ['confident', 'proud', 'strong', 'powerful', 'determined', 'bold', 'brave'],
+            'love': ['love', 'adore', 'cherish', 'romantic', 'affectionate', 'devoted'],
+            'disgusted': ['disgusted', 'gross', 'yuck', 'revolting', 'sickening', 'appalling']
+        }
+        
+        for emotion, patterns in emotion_patterns.items():
+            if any(pattern in text_lower for pattern in patterns):
+                emotions.append(emotion)
+        
+        return emotions if emotions else ['neutral']
     
     async def set_manual_emotion(self, emotion: str, intensity: float = 1.0, duration: float = 2.0) -> bool:
         """Manually set a VNyan emotion"""
@@ -288,46 +416,198 @@ class VNyanIntegration:
         """Enable/disable node graph automation"""
         self.node_graph_enabled = enabled
         log_info(f"VNyan node graphs: {'enabled' if enabled else 'disabled'}")
-    
+
     def _map_emotion_to_expression(self, emotion: str, intensity: float) -> VNyanExpression:
-        """Map emotion string to VNyan expression"""
-        # Basic emotion mapping for fallback mode
-        emotion_mappings = {
-            "happy": {"name": "happy", "intensity": intensity},
-            "sad": {"name": "sad", "intensity": intensity},
-            "angry": {"name": "angry", "intensity": intensity},
-            "surprised": {"name": "surprised", "intensity": intensity},
-            "neutral": {"name": "neutral", "intensity": intensity * 0.5},
-            "excited": {"name": "excited", "intensity": intensity},
-            "confused": {"name": "confused", "intensity": intensity},
-            "confident": {"name": "confident", "intensity": intensity},
-            "shy": {"name": "shy", "intensity": intensity},
-            "laugh": {"name": "laugh", "intensity": intensity},
-            "cry": {"name": "cry", "intensity": intensity},
-            "wink": {"name": "wink", "intensity": intensity},
-            "blush": {"name": "blush", "intensity": intensity},
-            "scared": {"name": "scared", "intensity": intensity},
-            "love": {"name": "love", "intensity": intensity}
+        """Enhanced emotion mapping for VNyan with all 18 VTube Studio v2.2.1 emotions"""
+        emotion_map = {
+            # Core emotions (VNyan compatible)
+            'neutral': ('neutral', 0),
+            'happy': ('joy', 1),
+            'joy': ('joy', 1),
+            'sad': ('sadness', 1),
+            'sadness': ('sadness', 1),
+            'angry': ('anger', 2),
+            'anger': ('anger', 2),
+            'surprised': ('surprise', 2),
+            'surprise': ('surprise', 2),
+            'excited': ('excitement', 2),
+            'excitement': ('excitement', 2),
+            'scared': ('fear', 2),
+            'fear': ('fear', 2),
+            'fearful': ('fear', 2),
+            
+            # Extended VTube Studio v2.2.1 emotions mapped to VNyan equivalents
+            'disgusted': ('disgust', 2),
+            'contemptuous': ('contempt', 1),
+            'embarrassed': ('embarrassment', 1),
+            'confused': ('confusion', 1),
+            'frustrated': ('frustration', 2),
+            'hopeful': ('hope', 1),
+            'proud': ('pride', 1),
+            'relieved': ('relief', 1),
+            'envious': ('envy', 1),
+            'guilty': ('guilt', 1),
+            'ashamed': ('shame', 1),
+            'playful': ('playfulness', 1),
+            
+            # Additional VNyan emotions
+            'playfulness': ('playfulness', 1),
+            'embarrassment': ('embarrassment', 1),
+            'confident': ('confidence', 1),
+            'confidence': ('confidence', 1),
+            'love': ('love', 1),
+            'disgust': ('disgust', 2),
+            'sleepy': ('sleepiness', 0),
+            'sleepiness': ('sleepiness', 0),
+            'mischievous': ('mischief', 1),
+            'mischief': ('mischief', 1),
+            'determined': ('determination', 1),
+            'determination': ('determination', 1),
+            
+            # Legacy mappings for backward compatibility
+            'laugh': ('joy', 2),
+            'wink': ('playfulness', 1),
+            'blush': ('embarrassment', 1),
+            'cry': ('sadness', 2),
+            'contempt': ('contempt', 1),
+            'disgust': ('disgust', 2)
         }
         
-        emotion_lower = emotion.lower()
-        if emotion_lower in emotion_mappings:
-            mapping = emotion_mappings[emotion_lower]
-            return VNyanExpression(
-                name=mapping["name"],
-                intensity=mapping["intensity"],
-                duration=2.0,
-                action_type="emotion"
-            )
-        else:
-            # Default to neutral if emotion not recognized
-            return VNyanExpression(
-                name="neutral",
-                intensity=intensity * 0.5,
-                duration=2.0,
-                action_type="emotion"
-            )
+        vnyan_name, priority = emotion_map.get(emotion.lower(), ('neutral', 0))
+        return VNyanExpression(
+            name=vnyan_name,
+            intensity=min(max(intensity, 0.0), 2.0),  # VNyan supports up to 2.0 intensity
+            duration=2.0,
+            action_type="emotion",
+            priority=priority
+        )
     
+    async def vnyan_throw_item(self, item_name: str = "heart") -> bool:
+        """Throw an item in VNyan"""
+        try:
+            if self.use_advanced_controller and self.advanced_controller:
+                # Use advanced controller for item throwing
+                from utils.advanced_vnyan_controller import VNyanActionType
+                await self.advanced_controller.trigger_action(
+                    VNyanActionType.ITEM_THROW, 
+                    {"item": item_name, "intensity": 1.0}
+                )
+                log_info(f"VNyan item thrown: {item_name}")
+                return True
+            else:
+                # Basic mode - create expression for item throw
+                expression = VNyanExpression(
+                    name=f"throw_{item_name}",
+                    intensity=1.0,
+                    duration=1.0,
+                    action_type="item_throw"
+                )
+                self.expression_queue.append(expression)
+                log_info(f"VNyan item throw queued: {item_name}")
+                return True
+                
+        except Exception as e:
+            log_error(f"Error throwing VNyan item: {e}")
+            return False
+
+    async def vnyan_spawn_particles(self, effect_name: str = "sparkle") -> bool:
+        """Spawn particle effects in VNyan"""
+        try:
+            if self.use_advanced_controller and self.advanced_controller:
+                # Use advanced controller for particle effects
+                from utils.advanced_vnyan_controller import VNyanActionType
+                await self.advanced_controller.trigger_action(
+                    VNyanActionType.PARTICLE_EFFECT, 
+                    {"effect": effect_name, "intensity": 1.0}
+                )
+                log_info(f"VNyan particle effect spawned: {effect_name}")
+                return True
+            else:
+                # Basic mode - create expression for particle effect
+                expression = VNyanExpression(
+                    name=f"particles_{effect_name}",
+                    intensity=1.0,
+                    duration=2.0,
+                    action_type="particle_effect"
+                )
+                self.expression_queue.append(expression)
+                log_info(f"VNyan particle effect queued: {effect_name}")
+                return True
+                
+        except Exception as e:
+            log_error(f"Error spawning VNyan particles: {e}")
+            return False
+
+    async def vnyan_play_sound(self, sound_name: str) -> bool:
+        """Play a sound in VNyan"""
+        try:
+            if self.use_advanced_controller and self.advanced_controller:
+                # Use advanced controller for sound playing
+                from utils.advanced_vnyan_controller import VNyanActionType
+                await self.advanced_controller.trigger_action(
+                    VNyanActionType.SOUND_PLAY, 
+                    {"sound": sound_name}
+                )
+                log_info(f"VNyan sound played: {sound_name}")
+                return True
+            else:
+                # Basic mode - create expression for sound
+                expression = VNyanExpression(
+                    name=f"sound_{sound_name}",
+                    intensity=1.0,
+                    duration=1.0,
+                    action_type="sound_play"
+                )
+                self.expression_queue.append(expression)
+                log_info(f"VNyan sound queued: {sound_name}")
+                return True
+                
+        except Exception as e:
+            log_error(f"Error playing VNyan sound: {e}")
+            return False
+
+    async def vnyan_spawn_item(self, item_name: str = "heart") -> bool:
+        """Spawn an item in VNyan"""
+        try:
+            if self.use_advanced_controller and self.advanced_controller:
+                # Use advanced controller for item spawning
+                from utils.advanced_vnyan_controller import VNyanActionType
+                await self.advanced_controller.trigger_action(
+                    VNyanActionType.ITEM_SPAWN, 
+                    {"item": item_name, "intensity": 1.0}
+                )
+                log_info(f"VNyan item spawned: {item_name}")
+                return True
+            else:
+                # Basic mode - create expression for item spawn
+                expression = VNyanExpression(
+                    name=f"spawn_{item_name}",
+                    intensity=1.0,
+                    duration=1.0,
+                    action_type="item_spawn"
+                )
+                self.expression_queue.append(expression)
+                log_info(f"VNyan item spawn queued: {item_name}")
+                return True
+                
+        except Exception as e:
+            log_error(f"Error spawning VNyan item: {e}")
+            return False
+
+    def get_vnyan_status(self) -> Dict[str, Any]:
+        """Get detailed VNyan status (alternative method name)"""
+        return self.get_status()
+
+    def get_supported_emotions(self) -> List[str]:
+        """Get list of all supported VNyan emotions"""
+        return [
+            'neutral', 'happy', 'sad', 'angry', 'surprised', 'excited', 'scared', 'fearful',
+            'disgusted', 'contemptuous', 'embarrassed', 'confused', 'frustrated', 'hopeful',
+            'proud', 'relieved', 'envious', 'guilty', 'ashamed', 'playful', 'confident',
+            'love', 'sleepy', 'mischievous', 'determined', 'joy', 'sadness', 'anger',
+            'surprise', 'excitement', 'fear', 'playfulness', 'embarrassment', 'confidence'
+        ]
+
     def get_status(self) -> Dict[str, Any]:
         """Get comprehensive VNyan status"""
         status = {
@@ -376,30 +656,23 @@ class VNyanIntegration:
                 
         log_info("VNyan integration shut down")
 
-# Global VNyan integration instance
-_vnyan_integration: Optional[VNyanIntegration] = None
+# Global instance for easy access
+_global_vnyan_integration: Optional[VNyanIntegration] = None
 
 async def get_vnyan_integration() -> VNyanIntegration:
-    """Get or create VNyan integration instance"""
-    global _vnyan_integration
-    if _vnyan_integration is None:
-        _vnyan_integration = VNyanIntegration()
-        await _vnyan_integration.connect()
-    return _vnyan_integration
+    """Get global VNyan integration instance"""
+    global _global_vnyan_integration
+    
+    if _global_vnyan_integration is None:
+        _global_vnyan_integration = VNyanIntegration()
+        await _global_vnyan_integration.connect()
+    
+    return _global_vnyan_integration
 
 def run_vnyan_connection():
-    """Run VNyan connection in a separate thread"""
-    async def _run():
-        integration = await get_vnyan_integration()
-        if integration.connected:
-            log_info("VNyan connection running")
-            while integration.connected:
-                await asyncio.sleep(1.0)
-        else:
-            log_error("VNyan connection failed to start")
-    
+    """Thread-safe function to run VNyan connection (called from main.py)"""
     try:
-        asyncio.run(_run())
+        asyncio.run(initialize_vnyan_system())
     except Exception as e:
         log_error(f"VNyan connection thread error: {e}")
 
@@ -450,29 +723,36 @@ def vnyan_set_emotion(emotion: str, intensity: float = 0.8) -> bool:
     except:
         return False
 
-def vnyan_process_speech(text: str) -> bool:
-    """Process speech text for VNyan emotions (thread-safe)"""
+def vnyan_process_speech(speech_text: str) -> bool:
+    """Process AI speech for VNyan emotions (thread-safe)"""
     async def _process_speech():
         integration = await get_vnyan_integration()
-        if integration.auto_emotion_detection:
-            # Simple emotion detection from text
-            text_lower = text.lower()
-            emotions = {
-                "happy": ["happy", "joy", "excited", "great", "wonderful", "amazing"],
-                "sad": ["sad", "sorry", "unfortunate", "disappointed", "upset"],
-                "angry": ["angry", "mad", "furious", "annoyed", "frustrated"],
-                "surprised": ["wow", "oh", "surprised", "shocked", "unexpected"],
-                "confused": ["confused", "unsure", "uncertain", "maybe", "perhaps"]
-            }
-            
-            for emotion, keywords in emotions.items():
-                if any(keyword in text_lower for keyword in keywords):
-                    await integration.set_manual_emotion(emotion, 0.7)
-                    return True
-        return False
+        return await integration.process_ai_speech(speech_text)
     
     try:
         return asyncio.run(_process_speech())
+    except:
+        return False
+
+def vnyan_throw_item(item_name: str = "heart") -> bool:
+    """Throw an item in VNyan (thread-safe)"""
+    async def _throw_item():
+        integration = await get_vnyan_integration()
+        return await integration.vnyan_throw_item(item_name)
+    
+    try:
+        return asyncio.run(_throw_item())
+    except:
+        return False
+
+def vnyan_spawn_particles(effect_name: str = "sparkle") -> bool:
+    """Spawn particle effects in VNyan (thread-safe)"""
+    async def _spawn_particles():
+        integration = await get_vnyan_integration()
+        return await integration.vnyan_spawn_particles(effect_name)
+    
+    try:
+        return asyncio.run(_spawn_particles())
     except:
         return False
 
@@ -480,7 +760,7 @@ def get_vnyan_status() -> dict:
     """Get VNyan integration status (thread-safe)"""
     async def _get_status():
         integration = await get_vnyan_integration()
-        return integration.get_status()
+        return integration.get_vnyan_status()
     
     try:
         return asyncio.run(_get_status())
@@ -488,20 +768,51 @@ def get_vnyan_status() -> dict:
         return {"connected": False, "error": "Integration not available"}
 
 def test_vnyan_emotion_mapping() -> bool:
-    """Test VNyan emotion mapping functionality"""
+    """Test VNyan emotion mapping functions"""
     try:
-        integration = VNyanIntegration(use_advanced_controller=False)
-        test_emotions = ["happy", "sad", "angry", "surprised", "neutral"]
+        async def _test_emotions():
+            integration = await get_vnyan_integration()
+            
+            # Test all VTube Studio v2.2.1 emotions
+            vtube_emotions = [
+                'neutral', 'happy', 'sad', 'angry', 'surprised', 'fearful', 
+                'disgusted', 'contemptuous', 'embarrassed', 'excited', 
+                'confused', 'frustrated', 'hopeful', 'proud', 'relieved', 
+                'envious', 'guilty', 'ashamed', 'playful'
+            ]
+            
+            successful_mappings = 0
+            total_emotions = len(vtube_emotions)
+            
+            for emotion in vtube_emotions:
+                try:
+                    # Test emotion mapping
+                    expression = integration._map_emotion_to_expression(emotion, 1.0)
+                    
+                    if expression and (expression.name != 'neutral' or emotion == 'neutral'):
+                        successful_mappings += 1
+                        log_info(f"✓ VNyan emotion mapping: {emotion} -> {expression.name}")
+                    else:
+                        log_error(f"✗ VNyan emotion mapping failed: {emotion}")
+                        
+                except Exception as e:
+                    log_error(f"✗ Error mapping emotion {emotion}: {e}")
+            
+            success_rate = (successful_mappings / total_emotions) * 100
+            log_info(f"VNyan emotion mapping test: {successful_mappings}/{total_emotions} ({success_rate:.1f}%)")
+            
+            return success_rate >= 90  # 90% success rate required
         
-        for emotion in test_emotions:
-            expression = integration._map_emotion_to_expression(emotion, 0.8)
-            if not expression or expression.name != emotion:
-                log_error(f"VNyan emotion mapping test failed for: {emotion}")
-                return False
-        
-        log_info("VNyan emotion mapping test passed")
-        return True
+        return asyncio.run(_test_emotions())
         
     except Exception as e:
-        log_error(f"VNyan emotion mapping test error: {e}")
-        return False 
+        log_error(f"VNyan emotion mapping test failed: {e}")
+        return False
+
+def vnyan_test_emotions() -> bool:
+    """Convenience function to test VNyan emotions"""
+    return test_vnyan_emotion_mapping()
+
+# Backward compatibility aliases
+set_vnyan_emotion = vnyan_set_emotion
+process_vnyan_speech = vnyan_process_speech

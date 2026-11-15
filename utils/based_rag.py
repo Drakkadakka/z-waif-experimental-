@@ -14,7 +14,6 @@ import numpy as np
 from scipy.spatial.distance import cosine
 from datetime import datetime
 import logging
-import multiprocessing as mp
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -42,21 +41,6 @@ show_rag_debug_deep = False
 current_rag_message = "No memory currently!"
 
 history_demarc = 20         # This is the point where the history gets considered as usable for RAG
-
-# RAG Optimization Settings (v1.13)
-RAG_OPTIMIZE_COMMON_WORDS = os.environ.get("RAG_OPTIMIZE_COMMON_WORDS", "true").lower() == "true"
-RAG_SHORTER_MEMORIES = os.environ.get("RAG_SHORTER_MEMORIES", "true").lower() == "true"
-RAG_MAX_MEMORY_LENGTH = int(os.environ.get("RAG_MAX_MEMORY_LENGTH", "100"))  # Maximum characters per memory
-
-# Common words to skip for optimization
-COMMON_WORDS = {
-    "the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for", "of", "with", "by",
-    "is", "are", "was", "were", "be", "been", "being", "have", "has", "had", "do", "does",
-    "did", "will", "would", "could", "should", "may", "might", "must", "can", "shall",
-    "this", "that", "these", "those", "i", "you", "he", "she", "it", "we", "they",
-    "me", "him", "her", "us", "them", "my", "your", "his", "its", "our", "their",
-    "what", "when", "where", "why", "how", "who", "which"
-}
 
 manual_recalculate_ignore_latest = False
 is_setting_up = True
@@ -109,42 +93,28 @@ def setup_based_rag():
     # LIVE HISTORY
     #
 
-    # Main loop that will run through and count all uses of a given word (multiprocessed)
-    def _chunkify(lst, n):
-        k, m = divmod(len(lst), n)
-        return [lst[i*k + min(i, m):(i+1)*k + min(i+1, m)] for i in range(n) if (lst[i*k + min(i, m):(i+1)*k + min(i+1, m)])]
+    # Main loop that will run through and count all uses of a given word
+    # Thread this as well eventually
+    i = 0
+    while i < len(history_database):
 
-    def _process_chunk(chunk):
-        local_pairs = []
-        for pair in chunk:
-            local_pairs.append((pair[0], 0))
-            local_pairs.append((pair[1], 1))
-        return local_pairs
+        # Add in each message pair
+        parse_words_to_database(history_database[i][0], 0)
+        parse_words_to_database(history_database[i][1], 1)
 
-    cpu_count = max(1, mp.cpu_count() - 1)
-    chunks = _chunkify(history_database, cpu_count)
-    if len(chunks) > 1:
-        with mp.Pool(processes=len(chunks)) as pool:
-            results = pool.map(_process_chunk, chunks)
-        for pairs in results:
-            for text, flag in pairs:
-                parse_words_to_database(text, flag)
-    else:
-        for pair in history_database:
-            parse_words_to_database(pair[0], 0)
-            parse_words_to_database(pair[1], 1)
+        i = i + 1
 
 
 
     # Calculate the values of all words
-    # Can be heavy; left single-process to avoid merge complexity
+    # Thread this as well eventually
 
     calc_word_values()
 
 
 
     # Clear out any common words from the database index, for searching purposes
-    # Lightweight pruning left single-process
+    # Thread this as well eventually
     i = 0
     while i < len(histories_word_id_database["me"]):
         prune_common(i)
@@ -331,19 +301,12 @@ def run_based_rag(message, her_previous):
     global current_rag_message
 
     current_rag_message = "[System M]; This message is a memory of an interaction you have had, relevant to what is currently happening;\n"
-
-    # Helper function to shorten messages if enabled
-    def shorten_message(message):
-        if RAG_SHORTER_MEMORIES and len(message) > RAG_MAX_MEMORY_LENGTH:
-            return message[:RAG_MAX_MEMORY_LENGTH - 3] + "..."
-        return message
-
-    current_rag_message += "User: " + shorten_message(history_database[best_message_id - 1][0]) + "\n"
-    current_rag_message += char_name + ": " + shorten_message(history_database[best_message_id - 1][1]) + "\n"
-    current_rag_message += "User: " + shorten_message(history_database[best_message_id][0]) + "\n"
-    current_rag_message += char_name + ": " + shorten_message(history_database[best_message_id][1]) + "\n"
-    current_rag_message += "User: " + shorten_message(history_database[best_message_id + 1][0]) + "\n"
-    current_rag_message += char_name + ": " + shorten_message(history_database[best_message_id + 1][1]) + "\n"
+    current_rag_message += "User: " + history_database[best_message_id - 1][0] + "\n"
+    current_rag_message += char_name + ": " + history_database[best_message_id - 1][1] + "\n"
+    current_rag_message += "User: " + history_database[best_message_id][0] + "\n"
+    current_rag_message += char_name + ": " + history_database[best_message_id][1] + "\n"
+    current_rag_message += "User: " + history_database[best_message_id + 1][0] + "\n"
+    current_rag_message += char_name + ": " + history_database[best_message_id + 1][1] + "\n"
     current_rag_message += "[System M]; This is the end of the memory!"
 
     if show_rag_debug:
@@ -479,30 +442,15 @@ def calc_word_values():
 
 # Prunes really common words, as there is no need to store these
 def prune_common(point):
-    """Enhanced prune_common function with v1.13 optimizations"""
 
     global word_database
     global histories_word_id_database
-
-    # Enhanced common word pruning with configurable threshold
-    common_threshold = 0.00077  # Default threshold
-    if RAG_OPTIMIZE_COMMON_WORDS:
-        common_threshold = 0.001  # More aggressive pruning for optimization
 
     # Prunes the common words out of the given phrase
     i = 0
     while i < len(histories_word_id_database["me"][point]):
         word_id = histories_word_id_database["me"][point][i]
-        word = word_database['word'][word_id]
-
-        # Skip common words entirely if optimization is enabled
-        should_remove = False
-        if RAG_OPTIMIZE_COMMON_WORDS and word.lower() in COMMON_WORDS:
-            should_remove = True
-        elif (word_database['count'][word_id] / word_database['total_word_count']) > common_threshold:
-            should_remove = True
-
-        if should_remove:
+        if (word_database['count'][word_id] / word_database['total_word_count']) > 0.00077:
             histories_word_id_database["me"][point].pop(i)
             i = 0
 
@@ -511,16 +459,7 @@ def prune_common(point):
     i = 0
     while i < len(histories_word_id_database["her"][point]):
         word_id = histories_word_id_database["her"][point][i]
-        word = word_database['word'][word_id]
-
-        # Skip common words entirely if optimization is enabled
-        should_remove = False
-        if RAG_OPTIMIZE_COMMON_WORDS and word.lower() in COMMON_WORDS:
-            should_remove = True
-        elif (word_database['count'][word_id] / word_database['total_word_count']) > common_threshold:
-            should_remove = True
-
-        if should_remove:
+        if (word_database['count'][word_id] / word_database['total_word_count']) > 0.00077:
             histories_word_id_database["her"][point].pop(i)
             i = 0
 

@@ -1,0 +1,121 @@
+2025-08-28 03:14:54,301 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-08-28 03:14:54,353 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found, using defaults
+2025-08-28 03:20:32,830 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-08-28 03:21:11,235 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found, using defaults
+2025-12-12 00:40:29,433 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 00:40:34,095 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 00:40:34,096 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 00:40:34,098 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 00:41:16,898 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 00:41:17,773 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 00:41:17,773 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 00:41:17,774 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 02:04:55,033 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 02:04:55,726 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 02:04:55,728 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 02:04:55,729 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 02:09:50,585 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 02:09:51,292 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 02:09:51,292 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 02:09:51,293 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 02:13:18,238 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 02:13:19,048 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 02:13:19,049 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 02:13:19,049 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 02:14:00,995 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 02:14:01,594 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 02:14:01,595 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 02:14:01,595 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 02:14:40,069 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 02:14:40,665 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 02:14:40,665 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 02:14:40,666 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 02:15:23,946 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 02:15:24,547 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 02:15:24,547 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 02:15:24,547 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 02:44:17,432 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 02:44:18,085 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 02:44:18,085 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 02:44:18,086 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 03:14:49,312 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 03:14:50,017 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 03:14:50,017 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 03:14:50,018 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 03:32:43,755 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 03:32:44,416 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 03:32:44,417 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 03:32:44,417 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 03:32:51,437 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 03:34:13,977 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 03:34:19,596 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 03:34:19,597 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 03:34:19,598 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 03:34:26,743 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 04:17:20,998 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 04:17:25,265 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 04:17:25,266 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 04:17:25,266 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 04:17:31,095 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 04:26:14,435 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 04:26:18,094 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 04:26:18,094 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 04:26:18,094 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 04:26:23,982 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 04:42:50,528 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 04:42:53,532 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 04:42:53,533 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 04:42:53,533 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 04:59:06,255 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 04:59:06,873 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 04:59:06,875 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 04:59:06,875 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 05:00:18,589 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 05:00:19,237 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 05:00:19,238 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 05:00:19,238 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 05:06:05,375 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 05:06:05,913 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 05:06:05,913 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 05:06:05,914 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 05:08:08,918 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 05:08:09,487 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 05:08:09,488 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 05:08:09,488 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 11:28:40,654 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 11:28:46,895 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 11:28:46,896 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 11:28:46,896 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 11:47:56,826 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 11:48:04,338 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 11:48:04,339 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 11:48:04,342 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 11:48:55,076 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 11:48:56,339 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 11:48:56,341 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 11:48:56,341 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 11:49:07,216 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 11:52:01,345 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 11:52:06,615 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 11:52:06,615 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 11:52:06,616 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 11:52:15,761 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 11:52:27,610 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-12 11:52:34,692 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-12 11:52:34,692 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-12 11:52:34,693 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-12 11:52:43,669 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-18 10:03:55,081 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-18 10:04:02,188 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-18 10:04:02,190 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-18 10:04:02,190 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-18 10:19:04,030 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2025-12-18 10:19:06,304 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2025-12-18 10:19:06,304 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2025-12-18 10:19:06,304 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2025-12-18 10:19:10,689 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2026-11-15 17:55:52,137 - z_waif - INFO - setup_logging:65 - Z-Waif logging system initialized
+2026-11-15 17:55:55,399 - z_waif - INFO - update_debug_log:37 - No SoftReset.json found or failed to load; using defaults
+2026-11-15 17:55:55,399 - z_waif - INFO - update_debug_log:37 - No StoppingStrings.json found or failed to load; using defaults
+2026-11-15 17:55:55,399 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'
+2026-11-15 17:56:00,123 - z_waif - INFO - update_debug_log:37 - Could not load chat history: [Errno 2] No such file or directory: 'C:/path/to/LiveLog.json'

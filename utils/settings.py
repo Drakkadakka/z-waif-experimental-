@@ -1,9 +1,4 @@
 import logging
-import os
-from dotenv import load_dotenv
-
-# Load environment variables if present
-load_dotenv()
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -13,9 +8,6 @@ speak_shadowchats = False
 
 max_tokens = 110
 newline_cut = True
-# Optional: suppress RP-style asterisk content (compat for API/api_controller)
-asterisk_ban = False
-character_name = "Z‑Waif"
 
 alarm_time = "09:09"
 model_preset = "Default"
@@ -42,31 +34,6 @@ voice_enabled = True       # Toggle for voice feature
 memory_enabled = True      # Toggle for memory feature
 debug_mode = True        # Toggle for debug mode
 
-# Voice Configuration Settings (overridable via .env)
-voice_conversion_enabled = os.environ.get("VOICE_CONVERSION_ENABLED", "true").lower() == "true"
-voice_rvc_host = os.environ.get("VOICE_RVC_HOST", "127.0.0.1")
-# Safely parse VOICE_RVC_PORT, defaulting to 8000 if not set or invalid
-voice_rvc_port_raw = os.environ.get("VOICE_RVC_PORT", "8000")
-try:
-    voice_rvc_port = int(voice_rvc_port_raw)
-except ValueError:
-    logging.warning(f"Invalid VOICE_RVC_PORT '{voice_rvc_port_raw}', defaulting to 8000")
-    voice_rvc_port = 8000
-voice_noise_reduction = os.environ.get("VOICE_NOISE_REDUCTION", "false").lower() == "true"
-voice_crossfade_time = float(os.environ.get("VOICE_CROSSFADE_TIME", "0.05"))
-voice_block_time = float(os.environ.get("VOICE_BLOCK_TIME", "0.25"))
-
-# Reasoning / Emotion / Actions / Experience
-internal_reasoning_enabled = os.environ.get("INTERNAL_REASONING_ENABLED", "true").lower() == "true"
-emotion_tone_enabled = os.environ.get("EMOTION_TONE_ENABLED", "true").lower() == "true"
-action_tags_enabled = os.environ.get("ACTION_TAGS_ENABLED", "true").lower() == "true"
-experience_summarization_enabled = os.environ.get("EXPERIENCE_SUMMARIZATION_ENABLED", "true").lower() == "true"
-experience_summary_interval = int(os.environ.get("EXPERIENCE_SUMMARY_INTERVAL", "50"))
-
-# Voice Style Presets & Switching
-VOICE_STYLE_DEFAULT = os.environ.get("VOICE_STYLE_DEFAULT", "neutral")
-VOICE_STYLE_SWITCHING_ENABLED = os.environ.get("VOICE_STYLE_SWITCHING_ENABLED", "true").lower() == "true"
-
 # Twitch Settings
 TWITCH_ENABLED = True
 TWITCH_DEBUG_LOGGING = True
@@ -86,10 +53,6 @@ DISCORD_TTS_SPEED = 1.0
 DISCORD_VOICE_TIMEOUT = 300  # 5 minutes
 DISCORD_MAX_AUDIO_LENGTH = 300  # 5 minutes
 DISCORD_AUDIO_QUALITY = "high"
-DISCORD_AUTO_TTS_REPLY_ENABLED = os.environ.get("DISCORD_AUTO_TTS_REPLY_ENABLED", "false").lower() == "true"
-DISCORD_TTS_HUMANIZE = os.environ.get("DISCORD_TTS_HUMANIZE", "true").lower() == "true"
-DISCORD_TTS_MIN_PAUSE_MS = int(os.environ.get("DISCORD_TTS_MIN_PAUSE_MS", "120"))
-DISCORD_TTS_MAX_PAUSE_MS = int(os.environ.get("DISCORD_TTS_MAX_PAUSE_MS", "320"))
 
 # Voice Command Settings
 DISCORD_COMMAND_PREFIX = "/"
@@ -100,26 +63,30 @@ DISCORD_VOICE_COMMANDS = {
     "help": "Show command list"
 }
 
+# Discord Music / Voice Chat Enhancements
+DISCORD_MUSIC_ENABLED = True            # Master toggle for music playback in voice channels
+DISCORD_MUSIC_DEFAULT_VOLUME = 0.5      # 0.0 - 2.0 (1.0 = 100%)
+DISCORD_MUSIC_MAX_QUEUE = 100           # Max queued tracks per guild
+DISCORD_TTS_ENABLED = True              # Allow TTS playback in voice
+DISCORD_AUTO_SPEAK_REPLIES = False      # Speak AI text replies into the voice channel automatically
+DISCORD_IDLE_DISCONNECT_SECONDS = 300   # Auto-leave voice when idle (0 = never)
+DISCORD_FFMPEG_PATH = ""                 # Optional explicit path to ffmpeg executable
+
 # Streaming Settings
-ENABLE_STREAMING = os.environ.get("ENABLE_STREAMING", "true").lower() == "true"
+ENABLE_STREAMING = True  # Can be overridden by .env
 STREAM_CHUNK_SIZE = 8
 MAX_MESSAGE_LENGTH = 2000
 MIN_MESSAGE_LENGTH = 10
-# Back-compat flag used by some call-sites
-stream_chats = ENABLE_STREAMING
 
 # RP Settings
 RP_SUPPRESSION_THRESHOLD = 3  # Lowered threshold for RP suppression
-RP_SUPPRESSION_ENABLED = False
+RP_SUPPRESSION_ENABLED = False  # Can be toggled independently
 NEWLINE_CUT_ENABLED = True     # Can be toggled independently
 
 # Stopping strings configuration 
 SYSTEM_STOPPING_STRINGS = ["[System:", "[Assistant:", "[Human:"]
 CHAT_STOPPING_STRINGS = ["User:", "Human:", "Assistant:"]
 RP_STOPPING_STRINGS = ["*", "[", "]"]
-# Base stopping strings used by encoder callers; additional symbols may be
-# appended at call-sites depending on newline_cut/asterisk_ban.
-stopping_strings = CHAT_STOPPING_STRINGS
 
 # VNyan Integration Settings (defaults, can be overridden by .env)
 vnyan_enabled_default = True
@@ -128,76 +95,82 @@ vnyan_auto_emotion_detection = True
 vnyan_physics_effects = True
 vnyan_particle_effects = True
 
-# VNyan Performance Settings
-vnyan_update_fps = 20
-vnyan_emotion_intensity_default = 0.8
-vnyan_connection_timeout = 5.0
-vnyan_ping_interval = 20
-vnyan_max_reconnect_attempts = 5
+# Smart Home Integration (Phillips Hue, Spotify, generic webhooks)
+SMART_HOME_ENABLED = True
+SMART_HOME_AUTO_SCENES = True         # apply scenes automatically from detected emotion
+SMART_HOME_SCENE_COOLDOWN = 180       # seconds between automatic scene changes
+HUE_BRIDGE_IP = ""                    # e.g. 192.168.1.10
+HUE_USERNAME = ""                     # Hue API username / application key
+HUE_LIGHTS = ""                       # optional JSON map: {"main": "3", "desk": "5"}
+SPOTIFY_ACCESS_TOKEN = ""             # OAuth user token for playback control
+SPOTIFY_DEFAULT_DEVICE = ""           # optional Spotify device id
+SMARTHOME_WEBHOOK_URL = ""            # generic bridge for temperature/custom devices
 
-# VNyan Background Behaviors
-vnyan_breathing_enabled = True
-vnyan_breathing_rate = 0.5
-vnyan_eye_movement_enabled = True
-vnyan_eye_movement_frequency = 2.0
-vnyan_idle_sway_enabled = True
-vnyan_idle_sway_amplitude = 0.3
-vnyan_micro_expressions_enabled = True
-vnyan_micro_expression_chance = 0.1
-vnyan_head_movement_enabled = False
+# Diagnostics / debug mode
+DIAGNOSTICS_ON_STARTUP = False        # print a module health report on launch (env: DIAGNOSTICS_ON_STARTUP)
 
-# VNyan Advanced Features
-vnyan_node_graphs_enabled = True
-vnyan_custom_animations_enabled = True
-vnyan_fallback_mode = "DIRECT_CONNECTION"
+# AI Enhancements (advanced emotion, adaptive learning, personality evolution)
+AI_ENHANCEMENTS_ENABLED = True
+EMOTION_ADVANCED_ENABLED = True       # use the multi-signal emotion analyser
+ADAPTIVE_LEARNING_ENABLED = True      # learn style adjustments from feedback
+PERSONALITY_EVOLUTION_ENABLED = True  # evolve personality traits over time
 
-# VNyan Debug Settings
-vnyan_debug_mode = False
-vnyan_log_commands = False
-vnyan_mock_mode = False
+# Advanced prompt engineering interface
+PROMPT_BUILDER_ENABLED = False        # opt-in: assemble prompts via prompt_builder
+PROMPT_TEMPLATE_ID = "chat"           # chat | roleplay | concise (or a custom id)
+PROMPT_TOKEN_BUDGET = 1500            # soft budget; lowest-priority sections are dropped
 
-# Unified Avatar Controller Settings
-unified_controller_fps = 20
-emotion_sync_mode = "PARALLEL"  # PARALLEL, SEQUENTIAL, PRIMARY_ONLY
-auto_emotion_detection = True
-unified_background_behaviors = True
+# Custom reaction sets
+REACTION_SETS_ENABLED = True          # dispatch avatar/text/sound/home reactions from emotion
 
-# Performance Tuning
-avatar_memory_cleanup_interval = 300
-avatar_queue_max_size = 100
-avatar_thread_pool_size = 4
+# Performance optimization tools
+PERFORMANCE_TOOLS_ENABLED = True      # enable timing registry / caches
 
-# Compatibility Settings
-legacy_vtube_fallback = True
-legacy_vnyan_fallback = True
-avatar_graceful_degradation = True
+# Browser extension bridge (local API for the companion extension)
+BROWSER_BRIDGE_ENABLED = False        # env: MODULE_BROWSER_BRIDGE=ON
+BROWSER_BRIDGE_HOST = "127.0.0.1"
+BROWSER_BRIDGE_PORT = 8765
 
-# API Configuration (Oobabooga or Ollama)
-API_TYPE = os.environ.get("API_TYPE", "Oobabooga")  # Options: Oobabooga, Ollama, Personal
-API_TYPE_VISUAL = os.environ.get("API_TYPE_VISUAL", "Oobabooga")
-# ----------------------------------------------------------------------
-# Advanced-feature configuration (added for default-style enhancements)
-# ----------------------------------------------------------------------
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai")               # openai | oogabooga | ollama | local
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-OOGABOOGA_ENDPOINT = os.getenv("OOGABOOGA_ENDPOINT", "http://localhost:5000")
-TTS_PROVIDER = os.getenv("TTS_PROVIDER", "azure")               # azure | rvc | local
-AZURE_TTS_KEY = os.getenv("AZURE_TTS_KEY")
-AZURE_TTS_REGION = os.getenv("AZURE_TTS_REGION")
-YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
-SCHEDULER_ENABLED = os.getenv("SCHEDULER_ENABLED", "true").lower() == "true"
+# Batch conversation processing
+BATCH_MAX_WORKERS = 4
 
-# Personal LLM Settings
-PERSONAL_ENABLED = os.environ.get("PERSONAL_ENABLED", "false").lower() == "true"
-ZW_PERSONAL_BASE_MODEL = os.environ.get("ZW_PERSONAL_BASE_MODEL", "distilgpt2")
-ZW_PERSONAL_ADAPTER_PATH = os.environ.get("ZW_PERSONAL_ADAPTER_PATH", "personal_lora_adapter")
+# Experimental: multi-model conversation ensemble
+ENSEMBLE_ENABLED = False
+ENSEMBLE_STRATEGY = "ensemble"        # best | ensemble | blend
+ENSEMBLE_MODELS_JSON = ""             # JSON list of {name,endpoint,model,weight,temperature}
+ENSEMBLE_MAX_WORKERS = 4
 
-# Chatpops Configuration (reduces perceived response time)
-CHAT_POP_ENABLED = os.environ.get("CHAT_POP_ENABLED", "true").lower() == "true"
-CHAT_POP_PHRASES = os.environ.get("CHAT_POP_PHRASES", "Hmm...,Let me think...,Just a moment...,Processing...").split(",")
-CHAT_POP_RANDOM = os.environ.get("CHAT_POP_RANDOM", "true").lower() == "true"
+# Experimental: real-time voice style transfer
+VOICE_STYLE_ENABLED = True
+VOICE_STYLE_DEFAULT = "neutral"
 
-# Current message tags (mirrored by utils.tag_task_controller when present)
-cur_tags = ["ZW-General"]
+# Character card + character-driven streamer behaviours
+CHARACTERS_DIR = ""                    # extra directory to search for character cards
+BEHAVIORS_ENABLED = True               # character-driven viewer-facing behaviours
+BEHAVIOR_COOLDOWN = 20                 # seconds between automatic behaviours
+COHOST_NAME = ""                       # optional banter-partner name (persona-driven)
+
+# Multi-model serving (our own OpenAI-compatible API) + co-host personas
+LLM_MODELS_JSON = ""                   # JSON list of {name,path,device} served by utils/local_llm_server.py
+COHOST_SERVER_URL = ""                 # optional multi-model endpoint for co-host personas (e.g. http://127.0.0.1:5001)
+
+# Multi-language / automatic translation
+TRANSLATE_ENABLED = True              # allow "translate ..."/"say ... in ..." commands
+TRANSLATE_REPLIES_ENABLED = False     # auto-translate replies into the user's language
+TRANSLATE_BASE_LANGUAGE = "en"        # the assistant's working language
+LIBRETRANSLATE_URL = ""               # optional local LibreTranslate server
+
+# Avatar motion (procedural emotion / gesture control of VTube Studio / VNyan)
+MOTION_ENABLED = True
+MOTION_FPS = 20
+
+# VTuber / streaming scene control (VTube Studio API, OBS WebSocket, webhook)
+VTUBER_CONTROL_ENABLED = True
+VTUBE_WS_URL = "ws://localhost:8001"        # VTube Studio public API
+VTUBE_PLUGIN_NAME = "Z-Waif"
+VTUBE_PLUGIN_DEVELOPER = "Z-Waif"
+OBS_WS_URL = "ws://localhost:4455"           # OBS WebSocket v5
+OBS_WS_PASSWORD = ""
+VTUBER_WEBHOOK_URL = ""                       # generic backend (VNyan-style, etc.)
 
 logging.info("Settings loaded.")

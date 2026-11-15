@@ -1,19 +1,3 @@
-import threading
-import time
-from typing import Optional
-
-from utils.logging import log_info, log_error
-
-def run_unified_controller():
-    """Placeholder unified controller loop coordinating VTube Studio and VNyan."""
-    try:
-        log_info("Unified Avatar Controller starting...")
-        # In the future, coordinate parameters between backends here
-        while True:
-            time.sleep(1.0)
-    except Exception as e:
-        log_error(f"Unified Avatar Controller error: {e}")
-
 """
 Unified Avatar Controller for Z-WAIF
 Manages both VTube Studio and VNyan integrations simultaneously
@@ -22,6 +6,7 @@ Provides a single interface for avatar control with automatic fallbacks
 
 import asyncio
 import os
+import logging
 from typing import Dict, Any, List, Optional, Union
 from enum import Enum
 from dataclasses import dataclass
@@ -43,7 +28,7 @@ except ImportError:
     VNYAN_AVAILABLE = False
     VNyanIntegration = None
 
-from .logging import log_info, log_error, log_warning
+from .logging import log_info, log_error, log_warning, update_debug_log
 from .error_boundary import ErrorBoundary
 
 # Environment configuration
@@ -51,7 +36,36 @@ USE_VTUBE = os.getenv('USE_ADVANCED_VTUBE', 'true').lower() == 'true' and VTUBE_
 USE_VNYAN = os.getenv('USE_VNYAN', 'true').lower() == 'true' and VNYAN_AVAILABLE
 UNIFIED_CONTROLLER_FPS = int(os.getenv('UNIFIED_CONTROLLER_FPS', '20'))
 AUTO_EMOTION_DETECTION = os.getenv('AUTO_EMOTION_DETECTION', 'true').lower() == 'true'
-EMOTION_SYNC_MODE = os.getenv('EMOTION_SYNC_MODE', 'PARALLEL')
+EMOTION_SYNC_MODE = os.getenv('EMOTION_SYNC_MODE', 'PARALLEL')  # PARALLEL, SEQUENTIAL, PRIMARY_ONLY
+
+class UnifiedEmotionType(Enum):
+    """Unified emotion types that map to both VTube Studio v2.2.1 and VNyan (24 total)"""
+    # Core 18 VTube Studio v2.2.1 emotions
+    NEUTRAL = "neutral"
+    HAPPY = "happy"
+    SAD = "sad"
+    ANGRY = "angry"
+    SURPRISED = "surprised"
+    FEARFUL = "fearful"
+    DISGUSTED = "disgusted"
+    CONTEMPTUOUS = "contemptuous"
+    EMBARRASSED = "embarrassed"
+    EXCITED = "excited"
+    CONFUSED = "confused"
+    FRUSTRATED = "frustrated"
+    HOPEFUL = "hopeful"
+    PROUD = "proud"
+    RELIEVED = "relieved"
+    ENVIOUS = "envious"
+    GUILTY = "guilty"
+    ASHAMED = "ashamed"
+    PLAYFUL = "playful"
+    # Additional 5 emotions for extended VNyan support (24 total)
+    LOVE = "love"
+    SERENE = "serene"
+    CURIOUS = "curious"
+    GRATEFUL = "grateful"
+    BORED = "bored"
 
 class AvatarSystem(Enum):
     """Available avatar systems"""
@@ -59,44 +73,32 @@ class AvatarSystem(Enum):
     VNYAN = "vnyan"
     BOTH = "both"
 
-class UnifiedEmotionType(Enum):
-    """Unified emotion types that work across all systems"""
-    HAPPY = "happy"
-    SAD = "sad"
-    ANGRY = "angry"
-    SURPRISED = "surprised"
-    NEUTRAL = "neutral"
-    EXCITED = "excited"
-    CONFUSED = "confused"
-    CONFIDENT = "confident"
-    SHY = "shy"
-    LAUGH = "laugh"
-    CRY = "cry"
-    WINK = "wink"
-    BLUSH = "blush"
-    SCARED = "scared"
-    LOVE = "love"
-    THINKING = "thinking"
-    SLEEPY = "sleepy"
-    DETERMINED = "determined"
-
 @dataclass
 class EmotionCommand:
-    """Emotion command for unified controller"""
+    """Unified emotion command for both systems"""
     emotion: UnifiedEmotionType
     intensity: float
     duration: float
     target_system: AvatarSystem
-    priority: int = 0
-    timestamp: float = time.time
+    priority: int = 1
+
+@dataclass
+class SystemStatus:
+    """Status of individual avatar systems"""
+    connected: bool
+    model_name: str
+    fps: float
+    available_parameters: int
+    last_emotion: Optional[str]
+    last_update: float
 
 @ErrorBoundary.system()
 class UnifiedAvatarController:
     """Unified controller for both VTube Studio and VNyan"""
     
     def __init__(self):
-        self.vtube_controller: Optional[Any] = None
-        self.vnyan_controller: Optional[Any] = None
+        self.vtube_controller: Optional[AdvancedVTubeController] = None
+        self.vnyan_controller: Optional[VNyanIntegration] = None
         
         # System states
         self.vtube_connected = False
@@ -256,104 +258,97 @@ class UnifiedAvatarController:
         except Exception as e:
             log_error(f"VNyan emotion application error: {e}")
     
-    def _map_to_vtube_emotion(self, unified_emotion: UnifiedEmotionType) -> Optional[Any]:
+    def _map_to_vtube_emotion(self, emotion: UnifiedEmotionType) -> Optional[VTubeEmotionType]:
         """Map unified emotion to VTube Studio emotion"""
         if not VTubeEmotionType:
             return None
             
-        emotion_mapping = {
+        mapping = {
+            UnifiedEmotionType.NEUTRAL: VTubeEmotionType.NEUTRAL,
             UnifiedEmotionType.HAPPY: VTubeEmotionType.HAPPY,
             UnifiedEmotionType.SAD: VTubeEmotionType.SAD,
             UnifiedEmotionType.ANGRY: VTubeEmotionType.ANGRY,
             UnifiedEmotionType.SURPRISED: VTubeEmotionType.SURPRISED,
-            UnifiedEmotionType.NEUTRAL: VTubeEmotionType.NEUTRAL,
-            UnifiedEmotionType.EXCITED: VTubeEmotionType.EXCITED,
-            UnifiedEmotionType.CONFUSED: VTubeEmotionType.CONFUSED,
-            UnifiedEmotionType.CONFIDENT: VTubeEmotionType.CONFIDENT,
-            UnifiedEmotionType.SHY: VTubeEmotionType.SHY,
-            UnifiedEmotionType.LAUGH: VTubeEmotionType.LAUGH,
-            UnifiedEmotionType.CRY: VTubeEmotionType.CRY,
-            UnifiedEmotionType.WINK: VTubeEmotionType.WINK,
-            UnifiedEmotionType.BLUSH: VTubeEmotionType.BLUSH,
-            UnifiedEmotionType.SCARED: VTubeEmotionType.SCARED,
+            UnifiedEmotionType.FEARFUL: VTubeEmotionType.FEARFUL,
             UnifiedEmotionType.LOVE: VTubeEmotionType.LOVE,
-            UnifiedEmotionType.THINKING: VTubeEmotionType.THINKING,
+            UnifiedEmotionType.EMBARRASSED: VTubeEmotionType.EMBARRASSED,
+            UnifiedEmotionType.EXCITED: VTubeEmotionType.EXCITED,
             UnifiedEmotionType.SLEEPY: VTubeEmotionType.SLEEPY,
-            UnifiedEmotionType.DETERMINED: VTubeEmotionType.DETERMINED
+            UnifiedEmotionType.PLAYFUL: VTubeEmotionType.PLAYFUL,
+            UnifiedEmotionType.CONFUSED: VTubeEmotionType.CONFUSED,
+            UnifiedEmotionType.DETERMINED: VTubeEmotionType.DETERMINED,
+            UnifiedEmotionType.SERENE: VTubeEmotionType.SERENE,
         }
-        
-        return emotion_mapping.get(unified_emotion)
+        return mapping.get(emotion, VTubeEmotionType.NEUTRAL)
+    
+
+    
+    # Public API methods
     
     async def set_emotion(self, emotion: Union[str, UnifiedEmotionType], intensity: float = 0.8, 
-                         duration: float = 2.0, target: AvatarSystem = AvatarSystem.BOTH) -> bool:
-        """Set emotion on target systems"""
+                         duration: float = 3.0, target: AvatarSystem = AvatarSystem.BOTH, 
+                         priority: int = 1) -> bool:
+        """Set avatar emotion on specified systems"""
         try:
-            # Convert string to enum if needed
             if isinstance(emotion, str):
-                try:
-                    emotion = UnifiedEmotionType(emotion.lower())
-                except ValueError:
-                    log_error(f"Unknown emotion: {emotion}")
-                    return False
+                emotion = UnifiedEmotionType(emotion.lower())
             
-            # Create emotion command
             command = EmotionCommand(
                 emotion=emotion,
                 intensity=intensity,
                 duration=duration,
-                target_system=target
+                target_system=target,
+                priority=priority
             )
             
-            # Add to queue
             self.emotion_queue.append(command)
-            log_info(f"Queued emotion: {emotion.value} for {target.value}")
+            log_info(f"Queued emotion: {emotion.value} (intensity: {intensity}, target: {target.value})")
             return True
             
         except Exception as e:
             log_error(f"Error setting emotion: {e}")
             return False
     
-    async def process_speech_for_emotions(self, text: str) -> bool:
-        """Process speech text to detect and apply emotions"""
+    async def process_ai_speech(self, text: str) -> bool:
+        """Process AI speech for automatic emotion detection"""
         if not self.auto_emotion_detection:
             return False
             
         try:
             emotions = self._detect_emotions_from_text(text)
-            
             if emotions:
-                # Get the strongest emotion
-                strongest_emotion = max(emotions.items(), key=lambda x: x[1])
-                emotion_type, intensity = strongest_emotion
-                
-                # Apply the emotion
-                await self.set_emotion(emotion_type, intensity, 2.0)
-                log_info(f"Detected emotion from speech: {emotion_type.value} (intensity: {intensity})")
+                # Use the strongest emotion
+                primary_emotion, intensity = max(emotions.items(), key=lambda x: x[1])
+                await self.set_emotion(primary_emotion, intensity, 2.0, AvatarSystem.BOTH, priority=2)
+                log_info(f"Auto-detected emotion from speech: {primary_emotion.value} ({intensity:.2f})")
                 return True
-                
             return False
             
         except Exception as e:
-            log_error(f"Error processing speech for emotions: {e}")
+            log_error(f"Error processing AI speech: {e}")
             return False
     
     def _detect_emotions_from_text(self, text: str) -> Dict[UnifiedEmotionType, float]:
-        """Detect emotions from text content"""
+        """Detect emotions from text with confidence scores"""
         emotions = {}
         text_lower = text.lower()
         
-        # Emotion patterns with keywords and base intensity
+        # Emotion detection patterns with weights
         patterns = {
-            UnifiedEmotionType.HAPPY: (['happy', 'joy', 'excited', 'great', 'wonderful', 'amazing', 'love', '❤️', '😊', '😄'], 0.8),
-            UnifiedEmotionType.SAD: (['sad', 'sorry', 'unfortunate', 'disappointed', 'upset', 'cry', 'tears', '😢', '😭'], 0.7),
-            UnifiedEmotionType.ANGRY: (['angry', 'mad', 'furious', 'annoyed', 'frustrated', 'hate', '😠', '😡'], 0.8),
-            UnifiedEmotionType.SURPRISED: (['wow', 'oh', 'surprised', 'shocked', 'unexpected', 'omg', '😲', '😱'], 0.9),
-            UnifiedEmotionType.EXCITED: (['excited', 'awesome', 'fantastic', 'incredible', 'amazing', '😃', '🤩'], 0.8),
-            UnifiedEmotionType.LAUGH: (['laugh', 'haha', 'lol', 'funny', 'hilarious', '😆', '😂'], 0.7),
-            UnifiedEmotionType.BLUSH: (['blush', 'embarrassed', 'shy', 'cute', 'adorable', '😊', '😳'], 0.6),
-            UnifiedEmotionType.CONFUSED: (['confused', 'unsure', 'uncertain', 'maybe', 'perhaps', 'hmm', '🤔'], 0.6),
-            UnifiedEmotionType.THINKING: (['think', 'thought', 'consider', 'ponder', 'hmm', '🤔'], 0.5),
-            UnifiedEmotionType.CONFIDENT: (['confident', 'sure', 'certain', 'definitely', 'absolutely', '😎'], 0.7),
+            UnifiedEmotionType.HAPPY: (['happy', 'joy', 'smile', 'laugh', 'excited', 'wonderful', 'great', 'awesome', 'amazing'], 0.8),
+            UnifiedEmotionType.SAD: (['sad', 'cry', 'tear', 'upset', 'sorry', 'unfortunate', 'disappointed', 'depressed'], 0.8),
+            UnifiedEmotionType.ANGRY: (['angry', 'mad', 'furious', 'annoyed', 'frustrated', 'irritated', 'rage'], 0.9),
+            UnifiedEmotionType.SURPRISED: (['wow', 'amazing', 'incredible', 'unbelievable', 'shocked', 'surprised', 'astonished'], 0.7),
+            UnifiedEmotionType.FEARFUL: (['scared', 'afraid', 'fear', 'worried', 'nervous', 'anxious', 'terrified'], 0.8),
+            UnifiedEmotionType.LOVE: (['love', 'adore', 'cherish', 'romantic', 'heart', 'dear', 'affection'], 0.9),
+            UnifiedEmotionType.EMBARRASSED: (['embarrassed', 'shy', 'blush', 'awkward', 'uncomfortable', 'ashamed'], 0.7),
+            UnifiedEmotionType.EXCITED: (['excited', 'thrilled', 'energetic', 'enthusiastic', 'pumped', 'hyped'], 0.8),
+            UnifiedEmotionType.SLEEPY: (['tired', 'sleepy', 'exhausted', 'drowsy', 'yawn', 'weary'], 0.6),
+            UnifiedEmotionType.PLAYFUL: (['playful', 'tease', 'fun', 'silly', 'mischief', 'joke'], 0.7),
+            UnifiedEmotionType.CONFUSED: (['confused', 'puzzled', 'lost', 'uncertain', 'unclear', 'bewildered'], 0.6),
+            UnifiedEmotionType.DETERMINED: (['determined', 'focused', 'committed', 'resolved', 'dedicated'], 0.7),
+            UnifiedEmotionType.SERENE: (['calm', 'peaceful', 'serene', 'tranquil', 'relaxed', 'zen'], 0.6),
+            UnifiedEmotionType.GRATEFUL: (['grateful', 'thankful', 'appreciate', 'thanks', 'blessed'], 0.8),
             UnifiedEmotionType.CURIOUS: (['curious', 'interested', 'wonder', 'intrigued', 'fascinated'], 0.7),
         }
         
@@ -458,30 +453,23 @@ class UnifiedAvatarController:
         except Exception as e:
             log_error(f"Error during unified controller shutdown: {e}")
 
-# Global unified controller instance
-_unified_controller: Optional[UnifiedAvatarController] = None
+# Global instance
+_global_unified_controller: Optional[UnifiedAvatarController] = None
 
 async def get_unified_controller() -> UnifiedAvatarController:
-    """Get or create unified controller instance"""
-    global _unified_controller
-    if _unified_controller is None:
-        _unified_controller = UnifiedAvatarController()
-        await _unified_controller.initialize()
-    return _unified_controller
+    """Get global unified avatar controller instance"""
+    global _global_unified_controller
+    
+    if _global_unified_controller is None:
+        _global_unified_controller = UnifiedAvatarController()
+        await _global_unified_controller.initialize()
+    
+    return _global_unified_controller
 
 def run_unified_controller():
-    """Run unified controller in a separate thread"""
-    async def _run():
-        controller = await get_unified_controller()
-        if controller.is_running:
-            log_info("Unified Avatar Controller running")
-            while controller.is_running:
-                await asyncio.sleep(1.0)
-        else:
-            log_error("Unified Avatar Controller failed to start")
-    
+    """Thread-safe function to run unified controller (called from main.py)"""
     try:
-        asyncio.run(_run())
+        asyncio.run(initialize_unified_system())
     except Exception as e:
         log_error(f"Unified controller thread error: {e}")
 
@@ -533,17 +521,17 @@ def unified_set_emotion(emotion: str, intensity: float = 0.8, target: str = "bot
         return False
 
 def unified_process_speech(text: str) -> bool:
-    """Process speech for unified controller (thread-safe)"""
+    """Process AI speech through unified controller (thread-safe)"""
     async def _process_speech():
         controller = await get_unified_controller()
-        return await controller.process_speech_for_emotions(text)
+        return await controller.process_ai_speech(text)
     
     try:
         return asyncio.run(_process_speech())
     except:
         return False
 
-def get_unified_status() -> Dict[str, Any]:
+def get_unified_status() -> dict:
     """Get unified controller status (thread-safe)"""
     async def _get_status():
         controller = await get_unified_controller()
@@ -552,4 +540,15 @@ def get_unified_status() -> Dict[str, Any]:
     try:
         return asyncio.run(_get_status())
     except:
-        return {"error": "Unified controller not available"} 
+        return {"error": "Unified controller not available"}
+
+# Export public API
+__all__ = [
+    'UnifiedAvatarController',
+    'UnifiedEmotionType', 
+    'AvatarSystem',
+    'get_unified_controller',
+    'unified_set_emotion',
+    'unified_process_speech',
+    'get_unified_status'
+] 

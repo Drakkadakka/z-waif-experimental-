@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { width: 340px; font-family: system-ui, sans-serif; margin: 10px; }
+    h1 { font-size: 14px; margin: 0 0 8px; }
+    textarea { width: 100%; box-sizing: border-box; height: 56px; }
+    button { margin: 4px 4px 4px 0; }
+    #status { font-size: 12px; color: #666; margin-top: 6px; white-space: pre-wrap; }
+    #answer { font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Z-Waif Companion</h1>
+  <textarea id="question" placeholder="Ask about this page..."></textarea>
+  <div>
+    <button id="ask">Ask</button>
+    <button id="summarize">Summarise page</button>
+    <button id="push">Send context only</button>
+  </div>
+  <div id="status">Ready.</div>
+  <div id="answer"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

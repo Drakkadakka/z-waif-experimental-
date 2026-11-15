@@ -1,0 +1,72 @@
+2025-12-12 03:46:43,622 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - ML emotion models loaded successfully
+2025-12-12 03:46:43,623 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - Emotion Detection Engine initialized
+2025-12-12 03:46:44,340 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar Testing Framework initialized
+2025-12-12 03:46:44,341 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar System Manager initialized
+2025-12-12 03:47:55,824 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - ML emotion models loaded successfully
+2025-12-12 03:47:55,825 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - Emotion Detection Engine initialized
+2025-12-12 03:47:56,280 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar Testing Framework initialized
+2025-12-12 03:47:56,282 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar System Manager initialized
+2025-12-12 03:47:56,566 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Starting avatar systems initialization...
+2025-12-12 03:47:56,569 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Configuration manager initialized
+2025-12-12 03:47:56,572 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Emotion detection engine initialized
+2025-12-12 03:47:56,574 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - VTube Studio controller not available
+2025-12-12 03:47:56,575 - Z-WAIF-Avatar - ERROR - [system] - enhanced_logging:log:158 - VNyan integration initialization failed: 'VNyanIntegration' object has no attribute 'initialize'
+2025-12-12 03:47:56,579 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Unified avatar controller initialized
+2025-12-12 03:47:56,637 - Z-WAIF-Avatar - DEBUG - [system] - enhanced_logging:log:152 - Health monitoring started
+2025-12-12 03:47:56,645 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar systems initialization completed: 3/7 components active (42.9% health)
+2025-12-12 03:47:56,648 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - Component error: vtube_controller: Not available
+2025-12-12 03:47:56,650 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - Component error: vnyan_integration: 'VNyanIntegration' object has no attribute 'initialize'
+2025-12-12 03:47:56,660 - Z-WAIF-Avatar - WARNING - [vtube] - enhanced_logging:log:156 - VTube Studio v2.2.1 initialization failed
+2025-12-12 03:47:56,661 - Z-WAIF-Avatar - ERROR - [system] - enhanced_logging:log:158 - Avatar systems degraded: 42.9% health
+2025-12-12 03:47:56,662 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Z-WAIF with Avatar Integration ready
+2025-12-12 03:52:59,394 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - ML emotion models loaded successfully
+2025-12-12 03:52:59,394 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - Emotion Detection Engine initialized
+2025-12-12 03:52:59,842 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar Testing Framework initialized
+2025-12-12 03:52:59,844 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar System Manager initialized
+2025-12-12 03:53:00,108 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Starting avatar systems initialization...
+2025-12-12 03:53:00,115 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Configuration manager initialized
+2025-12-12 03:53:00,117 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Emotion detection engine initialized
+2025-12-12 03:53:00,119 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - VTube Studio controller not available
+2025-12-12 03:53:00,121 - Z-WAIF-Avatar - ERROR - [system] - enhanced_logging:log:158 - VNyan integration initialization failed: 'VNyanIntegration' object has no attribute 'initialize'
+2025-12-12 03:53:00,122 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Unified avatar controller initialized
+2025-12-12 03:53:00,126 - Z-WAIF-Avatar - DEBUG - [system] - enhanced_logging:log:152 - Health monitoring started
+2025-12-12 03:53:00,129 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar systems initialization completed: 3/7 components active (42.9% health)
+2025-12-12 03:53:00,171 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - Component error: vtube_controller: Not available
+2025-12-12 03:53:00,174 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - Component error: vnyan_integration: 'VNyanIntegration' object has no attribute 'initialize'
+2025-12-12 03:53:00,180 - Z-WAIF-Avatar - WARNING - [vtube] - enhanced_logging:log:156 - VTube Studio v2.2.1 initialization failed
+2025-12-12 03:53:00,183 - Z-WAIF-Avatar - ERROR - [system] - enhanced_logging:log:158 - Avatar systems degraded: 42.9% health
+2025-12-12 03:53:00,184 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Z-WAIF with Avatar Integration ready
+2025-12-12 03:54:33,044 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - ML emotion models loaded successfully
+2025-12-12 03:54:33,046 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - Emotion Detection Engine initialized
+2025-12-12 03:54:33,461 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar Testing Framework initialized
+2025-12-12 03:54:33,462 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar System Manager initialized
+2025-12-12 03:54:33,724 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Starting avatar systems initialization...
+2025-12-12 03:54:33,727 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Configuration manager initialized
+2025-12-12 03:54:33,729 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Emotion detection engine initialized
+2025-12-12 03:54:33,731 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - VTube Studio controller not available
+2025-12-12 03:54:33,732 - Z-WAIF-Avatar - ERROR - [system] - enhanced_logging:log:158 - VNyan integration initialization failed: 'VNyanIntegration' object has no attribute 'initialize'
+2025-12-12 03:54:33,735 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Unified avatar controller initialized
+2025-12-12 03:54:33,775 - Z-WAIF-Avatar - DEBUG - [system] - enhanced_logging:log:152 - Health monitoring started
+2025-12-12 03:54:33,778 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar systems initialization completed: 3/7 components active (42.9% health)
+2025-12-12 03:54:33,782 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - Component error: vtube_controller: Not available
+2025-12-12 03:54:33,783 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - Component error: vnyan_integration: 'VNyanIntegration' object has no attribute 'initialize'
+2025-12-12 03:54:33,790 - Z-WAIF-Avatar - WARNING - [vtube] - enhanced_logging:log:156 - VTube Studio v2.2.1 initialization failed
+2025-12-12 03:54:33,791 - Z-WAIF-Avatar - ERROR - [system] - enhanced_logging:log:158 - Avatar systems degraded: 42.9% health
+2025-12-12 03:54:33,793 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Z-WAIF with Avatar Integration ready
+2026-11-15 18:53:33,248 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - ML emotion models loaded successfully
+2026-11-15 18:53:33,249 - Z-WAIF-Avatar - INFO - [emotion] - enhanced_logging:log:154 - Emotion Detection Engine initialized
+2026-11-15 18:53:33,787 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar Testing Framework initialized
+2026-11-15 18:53:33,788 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar System Manager initialized
+2026-11-15 18:53:36,116 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Starting avatar systems initialization...
+2026-11-15 18:53:36,117 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Configuration manager initialized
+2026-11-15 18:53:36,117 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Emotion detection engine initialized
+2026-11-15 18:53:36,118 - Z-WAIF-Avatar - ERROR - [system] - enhanced_logging:log:158 - VTube Studio controller initialization failed: object VtuberController can't be used in 'await' expression
+2026-11-15 18:53:36,118 - Z-WAIF-Avatar - ERROR - [system] - enhanced_logging:log:158 - VNyan integration initialization failed: 'VNyanIntegration' object has no attribute 'initialize'
+2026-11-15 18:53:36,119 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Unified avatar controller initialized
+2026-11-15 18:53:36,120 - Z-WAIF-Avatar - DEBUG - [system] - enhanced_logging:log:152 - Health monitoring started
+2026-11-15 18:53:36,121 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Avatar systems initialization completed: 3/7 components active (42.9% health)
+2026-11-15 18:53:36,121 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - Component error: vtube_controller: object VtuberController can't be used in 'await' expression
+2026-11-15 18:53:36,121 - Z-WAIF-Avatar - WARNING - [system] - enhanced_logging:log:156 - Component error: vnyan_integration: 'VNyanIntegration' object has no attribute 'initialize'
+2026-11-15 18:53:36,122 - Z-WAIF-Avatar - WARNING - [vtube] - enhanced_logging:log:156 - VTube Studio v2.2.1 initialization failed
+2026-11-15 18:53:36,122 - Z-WAIF-Avatar - ERROR - [system] - enhanced_logging:log:158 - Avatar systems degraded: 42.9% health
+2026-11-15 18:53:36,123 - Z-WAIF-Avatar - INFO - [system] - enhanced_logging:log:154 - Z-WAIF with Avatar Integration ready

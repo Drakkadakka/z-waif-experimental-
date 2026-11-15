@@ -1,0 +1,20 @@
+{
+  "styles": [],
+  "emotion_styles": {
+    "happy": "cheerful",
+    "joy": "cheerful",
+    "excited": "excited",
+    "love": "soft",
+    "affection": "soft",
+    "sad": "soft",
+    "fearful": "whisper",
+    "fear": "whisper",
+    "angry": "dramatic",
+    "disgusted": "dramatic",
+    "surprised": "excited",
+    "confused": "neutral",
+    "neutral": "neutral"
+  },
+  "active": "neutral",
+  "enabled": true
+}

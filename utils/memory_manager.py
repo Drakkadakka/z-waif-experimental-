@@ -17,10 +17,6 @@ class MemoryManager:
     def __init__(self, rag_processor, memory_file="long_term_memory.json"):
         log_info("Initializing MemoryManager.")
         self.rag = rag_processor
-        self.memory_file = memory_file
-        # Async memory storage (list of memory dicts)
-        self.async_memories = []
-        # Per‑user memory dict for compatibility
         self.memories = {}
         self.interaction_history = []
         self.video_context = {}
@@ -32,17 +28,16 @@ class MemoryManager:
         return []
         
     def save_memories(self):
-        # Save async memories (list) to file for persistence
         with open(self.memory_file, 'w') as f:
-            json.dump(self.async_memories, f, indent=2)
+            json.dump(self.memories, f, indent=2)
             
-    async def async_add_memory(self, text, context=None):
+    async def add_memory(self, text, context=None):
         """Add new memory with parallel processing"""
         processed_memories = self.rag.process_documents([text])
         
         for memory in processed_memories:
             memory['context'] = context
-            self.async_memories.append(memory)
+            self.memories.append(memory)
             
         self.save_memories()
         
@@ -57,10 +52,10 @@ class MemoryManager:
                 return -1
                 
         with Pool(processes=self.rag.max_workers) as pool:
-            similarities = pool.map(calculate_similarity, self.async_memories)
+            similarities = pool.map(calculate_similarity, self.memories)
             
         # Get top-k memories
-        memory_scores = list(zip(self.async_memories, similarities))
+        memory_scores = list(zip(self.memories, similarities))
         memory_scores.sort(key=lambda x: x[1], reverse=True)
         
         return [memory['text'] for memory, score in memory_scores[:top_k] if score > 0] 
@@ -83,8 +78,6 @@ class MemoryManager:
     def get_recent_interactions(self, user_id, limit=10):
         return self.memories.get(user_id, [])[-limit:]
 
-    # Deprecated sync add_memory kept for compatibility – no‑op placeholder
     def add_memory(self, user_id, context, platform):
-        log_info(f"Legacy add_memory called for user: {user_id}")
-        # No operation – async_add_memory should be used instead
-        return None
+        log_info(f"Adding memory for user: {user_id}")
+        # Your existing code...

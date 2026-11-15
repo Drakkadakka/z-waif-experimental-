@@ -15,7 +15,7 @@ class VTuberExpressionController:
         self.current_sequence: Optional[EmoteSequence] = None
         self.sequence_task: Optional[asyncio.Task] = None
         self.vts = None
-        self.plugin_info: Dict[str, str] = {
+        self.plugin_info = {
             "plugin_name": "Waifu",
             "developer": "TumblerWarren",
             "authentication_token_path": "./pyvts_token.txt"
@@ -54,7 +54,7 @@ class VTuberExpressionController:
     def _map_emote_to_parameter(self, emote: str) -> str:
         """Map emote names to VTS parameters"""
         # Add your emote to parameter mappings here
-        emote_map: Dict[str, str] = {
+        emote_map = {
             "happy": "MouthSmile",
             "sad": "MouthSad",
             "surprised": "EyeOpenLeft",
@@ -67,12 +67,6 @@ class VTuberExpressionController:
         """Stream emotes as text appears"""
         if self.sequence_task:
             self.sequence_task.cancel()
-        # Use text in a non-spammy way: preview in debug logs
-        try:
-            preview = (text or "")[:80].replace("\n", " ")
-            logging.debug(f"Streaming emotes for text: '{preview}'")
-        except Exception:
-            pass
             
         self.sequence_task = asyncio.create_task(
             self._play_emote_sequence(emote_sequence)

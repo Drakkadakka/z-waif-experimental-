@@ -9,13 +9,13 @@ colorama>=0.4.6
 humanize>=4.7.0
 emoji>=2.9.0
 discord.py[voice]>=2.0.0
-requests~=2.32.0
+requests~=2.31.0
 python-dotenv~=1.0.0
 PyAudio~=0.2.14
 pydub~=0.25.1
 pyvts~=0.3.2
-numpy~=1.26.0
-fastapi==0.115.0
+numpy~=1.24.4
+fastapi==0.112.2
 twitchio>=2.8.2
 websockets>=11.0.3
 pathlib
@@ -27,28 +27,47 @@ torchaudio
 scipy
 gtts>=2.3.1
 PyNaCl>=1.5.0
-yt-dlp>=2024.12.13
+yt-dlp>=2023.12.30
 librosa  # For audio analysis
-transformers>=4.45.0
-Flask==3.0.0  # For creating the API
+transformers>=4.36.0
+Flask==2.2.3  # For creating the API
 Flask-Cors  # For handling CORS
 mediapipe  # For face and hand tracking
 APScheduler  # For scheduling tasks
 Pillow>=10.0.0
 textblob  # For context-aware emotional responses
-psutil>=6.0.0  # For system resource monitoring
+psutil>=5.9.0  # For system resource monitoring
 
 # For streaming support
 sseclient-py==1.7.2
 aiohttp>=3.8.1
 asyncio>=3.4.3
 requests>=2.31.0
-openai-whisper  # Whisper speech-to-text
-spotipy>=2.23.0  # Spotify control
 
 # For machine learning and acceleration
 accelerate>=0.25.0
 bitsandbytes>=0.41.1
+
+# VNyan and Unified Avatar System Dependencies
+websockets>=11.0.3  # Enhanced WebSocket support for VNyan
+websocket-client>=1.7.0  # Preferred blocking WS client for VTube Studio / OBS / VNyan (falls back to `websockets`)
+dataclasses>=0.6  # For data structures (Python 3.7+ has this built-in)
+typing-extensions>=4.0.0  # Enhanced typing support
+python-json-logger>=2.0.0  # Structured logging for debugging
+asyncio-mqtt>=0.16.0  # MQTT support for alternative communication
+watchdog>=3.0.0  # File system monitoring for live updates
+
+# Performance and Monitoring
+memory-profiler>=0.61.0  # Memory usage tracking
+line-profiler>=4.0.0  # Performance profiling
+cProfile  # Built-in profiler (included with Python)
+
+# Enhanced Audio Processing for Emotion Detection
+pyaudio>=0.2.14  # Audio input/output
+wave>=0.0.2  # WAV file handling
+speech-recognition>=3.10.0  # Voice recognition capabilities
+pydub>=0.25.1  # Audio processing and conversion
+webrtcvad>=2.0.10  # Voice activity detection
 
 # Optional but recommended for better audio processing
 # Note: FFmpeg should be installed separately through your system's package manager
@@ -66,3 +85,42 @@ jupyter  # For Jupyter notebooks
 dash>=2.0.0
 plotly>=5.0.0
 
+# VNyan Node Graph Support
+networkx>=3.0  # Graph processing for node systems
+graphviz>=0.20.0  # Graph visualization (requires Graphviz installed)
+pydot>=1.4.0  # DOT language support for graphs
+
+# Enhanced Error Handling and Monitoring
+sentry-sdk>=1.32.0  # Error tracking and monitoring
+python-dotenv>=1.0.0  # Environment variable management
+configparser>=5.3.0  # Configuration file parsing
+
+# Real-time Communication Enhancements
+socketio>=5.0.0  # Socket.IO support for real-time communication
+redis>=4.6.0  # Redis support for caching and pub/sub
+celery>=5.3.0  # Task queue for background processing
+
+# Avatar Animation Math Libraries
+numpy>=1.24.4  # Mathematical operations
+scipy>=1.11.0  # Scientific computing
+matplotlib>=3.7.0  # Plotting and visualization (for debug charts)
+
+# Threading and Concurrency
+concurrent-futures>=3.1.1  # Enhanced threading support
+asyncio-pool>=0.6.0  # Async pool management
+
+# =============================================================================
+# Z-Waif feature enhancements (V2.2.2 - V2.3.2)
+# =============================================================================
+
+# Multi-language / automatic translation (utils/translator.py)
+langdetect>=1.0.9  # Fast language detection (fallback: Unicode-script heuristic)
+# argostranslate>=1.9.6  # Optional: fully offline translation provider (large download)
+# Note: LibreTranslate is used over HTTP via `requests` and needs no Python package.
+
+# Multi-model ensemble / local GPU LLM fallback (utils/llm_provider.py)
+# llama-cpp-python>=0.2.0  # Optional: GGUF inference for the "llamacpp" backend
+
+# Browser extension bridge + local LLM API server reuse Flask (already listed)
+# VTuber / OBS / VNyan WebSocket backends use websocket-client (listed above)
+# Discord music uses yt-dlp + gTTS + FFmpeg (all listed/installed separately)

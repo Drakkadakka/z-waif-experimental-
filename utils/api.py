@@ -3,7 +3,7 @@ import importlib.util
 import json
 import time
 import threading
-from discord import Client, Intents  # Import Discord client with intents
+from discord import Client  # Import Discord client
 from PIL import Image  # Import Pillow for image processing
 import requests  # Ensure requests is imported for downloading
 import cv2  # Ensure OpenCV is imported
@@ -21,55 +21,31 @@ class Oogabooga_Api_Support:
     enabled_plugins = set()  # Track enabled plugins
     memory_cleanup_thread = None
 
-    _last_prompt = ""
-
     @staticmethod
     def send_via_oogabooga(content):
-        """Send a prompt to the configured LLM backend."""
-        # Store the prompt for later retrieval (used by non‑Oogabooga providers)
-        Oogabooga_Api_Support._last_prompt = content
-        from utils import settings
-        if getattr(settings, "LLM_PROVIDER", "oogabooga") != "oogabooga":
-            # When using a different provider we do not need to send anything now;
-            # the prompt will be consumed directly by ``receive_via_oogabooga``.
-            log_info("LLM provider is not Oogabooga – skipping direct send.")
-            return
         log_info(f"Sending content to Oogabooga: {content}.")
+        # Implement the logic to send content to the Oogabooga API
         print(f"Sending to Oogabooga: {content}")
+        # Here you would typically make an API call
 
     @staticmethod
     def receive_via_oogabooga():
-        """Retrieve a response from the configured LLM backend."""
-        from utils import settings
-        provider = getattr(settings, "LLM_PROVIDER", "oogabooga")
-        if provider == "oogabooga":
-            print("Receiving from Oogabooga")
-            return "Sample response from Oogabooga"
-        # For all other providers we call the central LLM interface,
-        # feeding it the last prompt that was stored by ``send_via_oogabooga``.
-        from utils.llm_interface import LLMInterface
-        return LLMInterface.generate_response(Oogabooga_Api_Support._last_prompt)
+        # Implement the logic to receive a response from the Oogabooga API
+        print("Receiving from Oogabooga")
+        # Here you would typically return a response from the API
+        return "Sample response from Oogabooga"
 
     @staticmethod
     def load_plugins(plugin_directory):
-        """
-        Load all Python plugin files from the specified directory.
-        Each plugin must define an ``execute`` function.
-        """
         print(f"Loading plugins from: {plugin_directory}")
-        if not os.path.isdir(plugin_directory):
-            print(f"Plugin directory '{plugin_directory}' does not exist.")
-            return
         for filename in os.listdir(plugin_directory):
-            if not filename.endswith('.py'):
-                continue
-            plugin_name = filename[:-3]
-            plugin_path = os.path.join(plugin_directory, filename)
-            spec = importlib.util.spec_from_file_location(plugin_name, plugin_path)
-            if spec and spec.loader:
+            if filename.endswith('.py'):
+                plugin_name = filename[:-3]
                 try:
+                    # Load the plugin module
+                    spec = importlib.util.spec_from_file_location(plugin_name, os.path.join(plugin_directory, filename))
                     plugin_module = importlib.util.module_from_spec(spec)
-                    spec.loader.exec_module(plugin_module)  # type: ignore[assignment]
+                    spec.loader.exec_module(plugin_module)
                     Oogabooga_Api_Support.loaded_plugins[plugin_name] = plugin_module
                     print(f"Loaded plugin: {plugin_name}")
                 except Exception as e:
@@ -149,8 +125,9 @@ class Oogabooga_Api_Support:
         if os.path.exists(file_path):
             with open(file_path, 'r') as f:
                 state = json.load(f)
-                # Restore enabled plugins list; actual plugin modules will be loaded lazily when needed
-                Oogabooga_Api_Support.enabled_plugins.update(state.get('enabled_plugins', []))
+                for plugin_name in state['loaded_plugins']:
+                    Oogabooga_Api_Support.load_plugins(plugin_name)  # Assuming load_plugins can handle loading by name
+                Oogabooga_Api_Support.enabled_plugins.update(state['enabled_plugins'])
             print(f"Memory state loaded from {file_path}.")
         else:
             print(f"No memory state file found at {file_path}.")
@@ -224,10 +201,10 @@ class Oogabooga_Api_Support:
     def generate_emotional_response(message_content, previous_messages):
         """Generates a context-aware emotional response based on the message content and previous messages."""
         analysis = TextBlob(message_content)
-        sentiment = float(analysis.sentiment.polarity)  # Get sentiment polarity  # type: ignore[attr-defined]
+        sentiment = analysis.sentiment.polarity  # Get sentiment polarity
 
         # Analyze previous messages for context
-        previous_sentiments = [float(TextBlob(msg).sentiment.polarity) for msg in previous_messages]  # type: ignore[attr-defined]
+        previous_sentiments = [TextBlob(msg).sentiment.polarity for msg in previous_messages]
         average_previous_sentiment = sum(previous_sentiments) / len(previous_sentiments) if previous_sentiments else 0
 
         # Generate response based on current and previous sentiments
@@ -245,7 +222,7 @@ class Oogabooga_Api_Support:
     @staticmethod
     def listen_for_gifs():
         """Listens for GIFs in Discord."""
-        client = Client(intents=Intents.default())
+        client = Client()
 
         @client.event
         async def on_ready():

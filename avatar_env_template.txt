@@ -1,106 +1,95 @@
-# Z-WAIF Avatar Integration Environment Variables Template
-# Copy these settings to your .env file and adjust as needed
+# Z-WAIF Avatar System Environment Configuration Template
+# Copy this file to .env and adjust settings as needed
 
 # =============================================================================
-# VTUBE STUDIO INTEGRATION SETTINGS
+# CORE SYSTEM CONFIGURATION
 # =============================================================================
 
-# VTube Studio Core Configuration
-MODULE_VTUBE=ON                           # Enable/disable VTube Studio module
-USE_ADVANCED_VTUBE=true                   # Enable advanced VTube Studio features
-VTUBE_STUDIO_API_PORT=8001               # VTube Studio API port (default 8001)
-VTUBE_STUDIO_HOST=localhost              # VTube Studio host
+# Character Settings
+CHAR_NAME=Z-WAIF
+WHISPER_CHOICE=openai-whisper
 
-# VTube Studio Performance Settings
-VTUBE_UPDATE_FPS=20                      # Animation update frequency (20 FPS recommended)
-VTUBE_EMOTION_INTENSITY_DEFAULT=0.8      # Default emotion strength (0.0-2.0)
-VTUBE_AUTO_EMOTION_DETECTION=true        # Enable automatic emotion detection from AI speech
+# Module Control (ON/OFF)
+MODULE_MINECRAFT=OFF
+MODULE_ALARM=ON
+MODULE_VTUBE=ON
+MODULE_VNYAN=ON
+MODULE_DISCORD=OFF
+MODULE_RAG=ON
+MODULE_VISUAL=ON
 
-# VTube Studio Background Behaviors
-VTUBE_BREATHING_ENABLED=true             # Enable breathing animation
-VTUBE_EYE_MOVEMENT_ENABLED=true         # Enable random eye movement
-VTUBE_IDLE_SWAY_ENABLED=true            # Enable idle body sway
-VTUBE_MICRO_EXPRESSIONS_ENABLED=true    # Enable micro-expressions
-VTUBE_HEAD_MOVEMENT_ENABLED=false       # Enable head movement variations
+# =============================================================================
+# VTUBE STUDIO v2.2.1 CONFIGURATION
+# =============================================================================
 
-# VTube Studio Behavior Parameters
-VTUBE_BREATHING_RATE=0.5                # Breathing animation speed
-VTUBE_EYE_MOVEMENT_FREQUENCY=2.0        # Eye movement frequency (per second)
-VTUBE_IDLE_SWAY_AMPLITUDE=0.3           # Idle sway strength
-VTUBE_MICRO_EXPRESSION_CHANCE=0.1       # Chance of micro-expressions (0.0-1.0)
+# VTube Studio Core Settings
+USE_ADVANCED_VTUBE=true
+MOTION_CAPTURE_ENABLED=true
+VOICE_ANALYSIS_ENABLED=true
+VTUBE_UPDATE_FPS=20
+VTUBE_STUDIO_API_PORT=8001
 
-# VTube Studio Advanced Features
-VTUBE_PHYSICS_EFFECTS_ENABLED=true      # Enable physics effects
-VTUBE_PARTICLE_EFFECTS_ENABLED=true     # Enable particle effects
-VTUBE_NODE_GRAPHS_ENABLED=true          # Enable node graph automation
-VTUBE_CUSTOM_ANIMATIONS_ENABLED=true    # Enable custom animation support
-
-# VTube Studio Connection Settings
-VTUBE_CONNECTION_TIMEOUT=5.0             # API connection timeout
-VTUBE_PING_INTERVAL=20                   # API ping interval
-VTUBE_MAX_RECONNECT_ATTEMPTS=5           # Maximum reconnection attempts
-VTUBE_FALLBACK_MODE=DIRECT_CONNECTION    # Default fallback mode
-
-# VTube Studio Debug Settings
-VTUBE_DEBUG_MODE=false                   # Enable debug logging
-VTUBE_LOG_COMMANDS=false                 # Log all API commands
-VTUBE_MOCK_MODE=false                    # Enable mock mode for development
+# VTube Studio Emotion Settings
+EMOTION_INTENSITY_DEFAULT=0.8
+BREATHING_ENABLED=true
+BREATHING_RATE=0.5
+EYE_MOVEMENT_ENABLED=true
+EYE_MOVEMENT_FREQUENCY=2.0
 
 # =============================================================================
 # VNYAN INTEGRATION SETTINGS
 # =============================================================================
 
 # VNyan Core Configuration
-MODULE_VNYAN=ON                           # Enable/disable VNyan module
-USE_VNYAN=true                            # Enable/disable VNyan integration
-VNYAN_HOST=localhost                      # VNyan WebSocket host
-VNYAN_PORT=8000                          # VNyan WebSocket port (default 8000)
-USE_ADVANCED_VNYAN=true                  # Enable advanced VNyan features
+USE_VNYAN=true
+VNYAN_HOST=localhost
+VNYAN_PORT=8000
+USE_ADVANCED_VNYAN=true
 
 # VNyan Performance Settings  
-VNYAN_UPDATE_FPS=20                      # Animation update frequency (20 FPS recommended)
-VNYAN_EMOTION_INTENSITY_DEFAULT=0.8      # Default emotion strength (0.0-2.0)
-VNYAN_AUTO_EMOTION_DETECTION=true        # Enable automatic emotion detection from AI speech
+VNYAN_UPDATE_FPS=20
+VNYAN_EMOTION_INTENSITY_DEFAULT=0.8
+VNYAN_AUTO_EMOTION_DETECTION=true
 
 # VNyan Background Behaviors
-VNYAN_BREATHING_ENABLED=true             # Enable breathing animation
-VNYAN_EYE_MOVEMENT_ENABLED=true         # Enable random eye movement
-VNYAN_IDLE_SWAY_ENABLED=true            # Enable idle body sway
-VNYAN_MICRO_EXPRESSIONS_ENABLED=true    # Enable micro-expressions
-VNYAN_HEAD_MOVEMENT_ENABLED=false       # Enable head movement variations
+VNYAN_BREATHING_ENABLED=true
+VNYAN_EYE_MOVEMENT_ENABLED=true
+VNYAN_IDLE_SWAY_ENABLED=true
+VNYAN_MICRO_EXPRESSIONS_ENABLED=true
+VNYAN_HEAD_MOVEMENT_ENABLED=false
 
 # VNyan Behavior Parameters
-VNYAN_BREATHING_RATE=0.5                # Breathing animation speed
-VNYAN_EYE_MOVEMENT_FREQUENCY=2.0        # Eye movement frequency (per second)
-VNYAN_IDLE_SWAY_AMPLITUDE=0.3           # Idle sway strength
-VNYAN_MICRO_EXPRESSION_CHANCE=0.1       # Chance of micro-expressions (0.0-1.0)
+VNYAN_BREATHING_RATE=0.5
+VNYAN_EYE_MOVEMENT_FREQUENCY=2.0
+VNYAN_IDLE_SWAY_AMPLITUDE=0.3
+VNYAN_MICRO_EXPRESSION_CHANCE=0.1
 
 # VNyan Advanced Features
-VNYAN_PHYSICS_EFFECTS_ENABLED=true      # Enable physics effects
-VNYAN_PARTICLE_EFFECTS_ENABLED=true     # Enable particle effects
-VNYAN_NODE_GRAPHS_ENABLED=true          # Enable node graph automation
-VNYAN_CUSTOM_ANIMATIONS_ENABLED=true    # Enable custom animation support
+VNYAN_PHYSICS_EFFECTS_ENABLED=true
+VNYAN_PARTICLE_EFFECTS_ENABLED=true
+VNYAN_NODE_GRAPHS_ENABLED=true
+VNYAN_CUSTOM_ANIMATIONS_ENABLED=true
 
 # VNyan Connection Settings
-VNYAN_CONNECTION_TIMEOUT=5.0             # WebSocket connection timeout
-VNYAN_PING_INTERVAL=20                   # WebSocket ping interval
-VNYAN_MAX_RECONNECT_ATTEMPTS=5           # Maximum reconnection attempts
-VNYAN_FALLBACK_MODE=DIRECT_CONNECTION    # Default fallback mode
+VNYAN_CONNECTION_TIMEOUT=5.0
+VNYAN_PING_INTERVAL=20
+VNYAN_MAX_RECONNECT_ATTEMPTS=5
+VNYAN_FALLBACK_MODE=DIRECT_CONNECTION
 
 # VNyan Debug Settings
-VNYAN_DEBUG_MODE=false                   # Enable debug logging
-VNYAN_LOG_COMMANDS=false                 # Log all WebSocket commands
-VNYAN_MOCK_MODE=false                    # Enable mock mode for development
+VNYAN_DEBUG_MODE=false
+VNYAN_LOG_COMMANDS=false
+VNYAN_MOCK_MODE=false
 
 # =============================================================================
 # UNIFIED AVATAR CONTROLLER SETTINGS
 # =============================================================================
 
 # Unified Controller Configuration
-UNIFIED_CONTROLLER_FPS=20                # Update frequency for unified controller
-EMOTION_SYNC_MODE=PARALLEL               # PARALLEL, SEQUENTIAL, PRIMARY_ONLY
-AUTO_EMOTION_DETECTION=true              # Global auto emotion detection
-UNIFIED_BACKGROUND_BEHAVIORS=true        # Enable unified background behaviors
+UNIFIED_CONTROLLER_FPS=20
+EMOTION_SYNC_MODE=PARALLEL
+AUTO_EMOTION_DETECTION=true
+UNIFIED_BACKGROUND_BEHAVIORS=true
 
 # Avatar System Configuration
 AVATAR_ENABLE_DASHBOARD=false
@@ -114,33 +103,14 @@ AVATAR_LOG_PERFORMANCE=true
 # =============================================================================
 
 # Performance Tuning
-AVATAR_MEMORY_CLEANUP_INTERVAL=300       # Memory cleanup interval in seconds
-AVATAR_QUEUE_MAX_SIZE=100               # Maximum emotion queue size
-AVATAR_THREAD_POOL_SIZE=4               # Thread pool size for avatar processing
+AVATAR_MEMORY_CLEANUP_INTERVAL=300
+AVATAR_QUEUE_MAX_SIZE=100
+AVATAR_THREAD_POOL_SIZE=4
 
 # Compatibility Settings
-LEGACY_VTUBE_FALLBACK=true              # Fall back to legacy VTube API if needed
-LEGACY_VNYAN_FALLBACK=true              # Fall back to basic VNyan commands if needed
-AVATAR_GRACEFUL_DEGRADATION=true        # Enable graceful degradation on errors
-
-# =============================================================================
-# API CONFIGURATION
-# =============================================================================
-
-# API Settings
-API_TYPE=OOGABOOGA                          # Main API type (OOGABOOGA, OLLAMA, etc.)
-API_TYPE_VISUAL=OOGABOOGA                   # Visual API type (use different API for images)
-IMG_PORT=                                  # Port for visual API (leave empty to use main API)
-
-# Chatpops (reduces perceived response time)
-CHAT_POP_ENABLED=true                      # Enable chatpops before responses
-CHAT_POP_PHRASES=Hmm...,Let me think...,Just a moment...,Processing...  # Comma-separated phrases
-CHAT_POP_RANDOM=true                       # Use random phrases or cycle through them
-
-# RAG Optimization (v1.13)
-RAG_OPTIMIZE_COMMON_WORDS=true           # Skip common words for faster processing
-RAG_SHORTER_MEMORIES=true                # Use shorter memories for better performance
-RAG_MAX_MEMORY_LENGTH=100                # Maximum characters per memory
+LEGACY_VTUBE_FALLBACK=true
+LEGACY_VNYAN_FALLBACK=true
+AVATAR_GRACEFUL_DEGRADATION=true
 
 # =============================================================================
 # OTHER SETTINGS

@@ -1,50 +1,161 @@
 # TODO List for Project Enhancements
 
 ## 1. Complex Context-Aware Emotional Responses
-- [ ] Implement a sophisticated emotional response system.
-- [ ] Develop a sentiment analysis module to detect user emotions.
-- [ ] Create a feedback loop for the AI to learn from user reactions.
+- [x] Implement a sophisticated emotional response system. (`utils/emotion_analysis.py` + pipeline)
+- [x] Develop a sentiment analysis module to detect user emotions. (`analyze_sentiment`, valence/arousal)
+- [x] Create a feedback loop for the AI to learn from user reactions. (`utils/adaptive_learning.py` + "rate that 5" commands)
 
 ## 2. Plugin SDK Enhancements
-- [ ] Develop a robust plugin architecture for third-party integration.
-- [ ] Provide comprehensive documentation and examples for plugin development.
-- [ ] Implement a plugin marketplace for sharing and downloading plugins.
-- [ ] Allow plugins to access user data (with permission) for personalization.
+- [x] Develop a robust plugin architecture for third-party integration. (provider/registry extension points)
+- [x] Provide comprehensive documentation and examples for plugin development. (`docs/PLUGIN_DEVELOPMENT.md`, `examples/plugins/`)
+- [x] Implement a plugin marketplace for sharing and downloading plugins. (`utils/plugin_system.py` browse/download)
+- [x] Allow plugins to access user data (with permission) for personalization. (permissioned `user_data`, denied by default)
 
 ## 3. Memory Management Improvements
-- [ ] Enhance memory management for granular control over memory retention.
-- [ ] Introduce user-configurable settings for memory retention duration.
-- [ ] Implement a visualization tool for users to see interaction history.
+- [x] Enhance memory management for granular control over memory retention.
+- [x] Introduce user-configurable settings for memory retention duration. (`PrunePolicy.max_age_days`)
+- [x] Implement a visualization tool for users to see interaction history. (WebUI "Analytics" + "Memory" tabs)
 
 ## 4. User Interface Updates
-- [ ] Revamp the user interface for improved user experience and accessibility.
-- [ ] Implement customizable UI themes and layouts.
-- [ ] Create a dashboard for managing AI settings and viewing analytics.
-- [ ] Add support for voice commands to navigate the UI.
+- [x] Revamp the user interface for improved user experience and accessibility. (grouped emoji tab labels, header/group legend, live theme CSS + a11y focus rings)
+- [x] Implement customizable UI themes and layouts. (`utils/customization.py` + WebUI "Customize" tab)
+- [x] Create a dashboard for managing AI settings and viewing analytics. (Analytics/Diagnostics/Customize tabs)
+- [x] Add support for voice commands to navigate the UI. (`utils/ui_navigation.py` + WebUI nav bar with mic/text)
 
 ## 5. Advanced Analytics & Export
-- [ ] Develop advanced analytics tools for insights into user interactions.
-- [ ] Create a conversation analytics dashboard tracking engagement and sentiment.
-- [ ] Implement export tools for saving conversation history in various formats.
+- [x] Develop advanced analytics tools for insights into user interactions.
+- [x] Create a conversation analytics dashboard tracking engagement and sentiment.
+- [x] Implement export tools for saving conversation history in various formats (JSON / CSV / Markdown).
 
 ## 6. Dynamic Personality Evolution
-- [ ] Allow the AI to evolve its personality based on user interactions.
-- [ ] Introduce a personality assessment tool for evaluating user preferences.
-- [ ] Implement a feedback system for users to influence the AI's personality.
+- [x] Allow the AI to evolve its personality based on user interactions. (`utils/personality_evolution.py`)
+- [x] Introduce a personality assessment tool for evaluating user preferences. (`utils/adaptive_learning.py` infers preferences)
+- [x] Implement a feedback system for users to influence the AI's personality. (`apply_feedback` + feedback commands)
 
 ## 7. Real-time Voice Style Transfer
-- [ ] Enhance voice capabilities for real-time voice style transfer.
-- [ ] Allow users to select different voice styles or accents for the AI.
-- [ ] Implement a feature to analyze emotional tone and adjust voice style.
+- [x] Enhance voice capabilities for real-time voice style transfer. (`utils/voice_style.py`)
+- [x] Allow users to select different voice styles or accents for the AI. (styles + "use the <style> voice")
+- [x] Implement a feature to analyze emotional tone and adjust voice style. (`style_for(emotion)`)
 
 ## 8. Multi-model Conversation Mixing
-- [ ] Enable the AI to utilize multiple models for different tasks.
-- [ ] Implement a dynamic model selection system based on context.
-- [ ] Allow users to configure models for specific interaction types.
+- [x] Enable the AI to utilize multiple models for different tasks. (`utils/conversation_mixer.py` MultiModelMixer)
+- [x] Implement a dynamic model selection system based on context. (best/ensemble/blend strategies)
+- [x] Allow users to configure models for specific interaction types. (`ENSEMBLE_MODELS_JSON`)
+
+## 9. Character-Driven Streamer Behaviours
+All behaviours are generic and driven by the *loaded character card* (name,
+description, personality, scenario, examples) - no hard-coded persona. Content
+"filtering/replacement" is explicitly NOT part of this.
+- [x] Character card loader (read the loaded card: name/description/personality/scenario/examples) - `utils/character_card.py`
+- [x] Mood & energy engine (baseline + volatility inferred from the card; decays over time; shifts on events) - `utils/streamer_behaviors.py`
+- [x] Reactive commentary on viewer events (follows / subs / raids / donations / bits) - `emit_viewer_event()` API
+- [x] Playful banter & roasting (in-character tone; friendly, never slurs) - behaviour directives + "roast me"
+- [x] Curiosity & learning moments (asks questions about unfamiliar topics) - "ask me a question"
+- [x] Memory callbacks & running jokes (uses profiles + memory system) - callback directive + injected memory
+- [x] Karaoke / singing mode (queue a song, pause normal speech) - `KaraokeSession` + "sing a song"
+- [x] Chaotic tangents & randomness injection (character-appropriate) - "go on a tangent"
+- [x] Co-host / twin banter (two personas interact via the ensemble + multi-avatar) - `utils/cohost_banter.py` + multi-model API routing
+- [x] Attention / hype reactions (respond to spikes in engagement) - `hype` behaviour + event amounts
+- [x] Behaviour director wired into the prompt and actions - injected into the personalized prompt
+- [x] WebUI "Character" + "Behaviours" tabs (load/upload/paste cards, mood, toggles, force behaviour, karaoke)
 
 
 
 ## Changelog
+### V2.4.0
+- Legacy module integration hub (utils/legacy_integration.py): lazy/guarded loading + manager instantiation + subsystem registration with ModuleManager/IntegrationManager; wired into startup, diagnostics and the WebUI Diagnostics tab.
+- Fixed legacy module bugs: utils.* absolute imports (platform_handlers/twitch_handler/discord_handler), optional sentence_transformers, and missing ResponseProcessor methods.
+
+### V2.3.9
+- Persona aggregator (utils/persona.py) used by all chat surfaces; one-shot persona/memory injection via Oogabooga set_extra_system_context (Twitch/Discord/WebUI).
+- Added utils/advanced_vtube_controller.py compatibility shim (fixes a missing-module import).
+- Diagnostics "modules" import-health check; persona/import test suites; WebUI persona preview.
+
+### V2.3.8
+- Co-host / twin banter: `utils/cohost_banter.py` (card-driven co-hosts, per-cohost model/endpoint/avatar, banter transcripts, multi-avatar spawn).
+- Multi-model API: `utils/local_llm_server.py` now serves multiple named models (routed by the OpenAI `model` field); `model` is passed through the provider layer.
+- WebUI: co-host controls in the "Behaviours" tab; commands "add/remove cohost", "banter with <name>".
+
+### V2.3.7
+- Character card loader + character-driven streamer behaviours (mood engine, behaviour director, viewer events, karaoke); WebUI "Character" + "Behaviours" tabs.
+
+### V2.3.6
+- UI revamp: grouped emoji tab labels (Assistant/Insights/Automation/Tools/System) + header legend.
+- Live theme application (client-side style injection; applied on load) and Gradio-targeting theme CSS.
+- Accessibility: larger base font, :focus-visible focus rings, higher-contrast text.
+
+### V2.3.5
+- Voice/text UI navigation: ui_navigation parser + WebUI Navigate bar (text + microphone), stable tab ids in a gr.Tabs() container.
+
+### V2.3.4
+- Plugin system: drop-in `.py` plugins from plugins/ + data/plugins/, metadata + register(context), permissioned user_data (denied by default), persistent enable/disable + grants, marketplace browse/download, new WebUI "Plugins" tab, example plugin.
+
+### V2.3.3
+- Plugin development docs (docs/PLUGIN_DEVELOPMENT.md) + runnable example plugins (examples/plugins/).
+- Discord talking output fixed: TTS text cleanup (emoji/markdown/URLs stripped) for auto-speak and /tts.
+- Full performance metrics: full_metrics_report() (timings + CPU/memory) in the WebUI Studio tab and a diagnostics health check.
+
+### V2.3.2
+- Multi-language / automatic translation (LLM + LibreTranslate + argos providers, language detection, reply translation).
+- Avatar motion & emotion driving (emotion parameter targets + procedural gestures as interpolated keyframes, injected at FPS).
+- VTube Studio parameter injection (motion capture) builders + backend methods; VNyan (VRM) backend using the real node-graph WebSocket protocol.
+
+### V2.3.1
+- Multi-model conversation mixing (MultiModelMixer: parallel models, best/ensemble/blend strategies, primary + companion replies).
+- Multi-avatar in VTube Studio via Live2D items (load companion models in parallel).
+- Real-time voice style transfer (emotion->style mapping + librosa transform + pipeline params).
+- Discord ensemble replies, new assistant commands, WebUI "Ensemble" tab.
+
+### V2.3.0
+- VTuber scene control: VTube Studio WebSocket API (auth, hotkeys, expressions, models, movement), OBS WebSocket v5 (scenes/backgrounds), generic webhook backend, capability detection, scene composition and collaborative multi-model switching.
+- Assistant commands + avatar reactions + new WebUI "VTuber" tab; startup capability report.
+
+### V2.2.9
+- Batch conversation processing (concurrency, progress, JSON/Markdown export, file input).
+- Browser Extension (Manifest V3) + local browser bridge server (context, ask, summarize).
+- UI customization: themes (+CSS generator), voice packs, appearance presets; new WebUI "Customize" and "Batch" tabs.
+
+### V2.2.8
+- Advanced prompt engineering interface (composable sections, token budget, persisted templates); opt-in, legacy path kept.
+- Custom reaction sets (emotion/keyword -> avatar/text/sound/home/Discord reactions with cooldowns).
+- Performance tools (TTL+LRU cache, memoize/timed decorators, timing registry, rate limiter, adaptive throttle).
+- New WebUI "Studio" tab (prompt preview, reaction preview, performance report).
+
+### V2.2.7
+- Advanced emotion recognition (multi-signal text + valence/arousal + voice fusion).
+- Fixed and enhanced voice tone mapping (implemented missing scoring, added valence/arousal + avatar mapping).
+- Adaptive learning from ratings/signals (topic boosts, temperature offset, preferred length).
+- Dynamic personality evolution (bounded traits, drift, persona prompt block).
+- Pipeline wiring + chat feedback commands + new WebUI "AI" tab.
+
+### V2.2.6
+- Diagnostics manager: cross-module health checks + in-process test runner + optional startup report.
+- WebUI "Diagnostics" tab and Discord /status command.
+
+### V2.2.5
+- Memory categorization + priority system (categories, scoring tiers, relevance recall).
+- Custom pruning rules (expiry, per-category age caps, min importance, capacity limits, pin protection) with auto-prune.
+- Per-turn memory ingestion and a new WebUI Memory tab (stats, recall, prune).
+
+### V2.2.4
+- Weather Integration module (Open-Meteo, cached, NL commands + LLM context).
+- Calendar Sync module (.ics parsing, local/remote sources, upcoming events + LLM context).
+- Unified assistant command dispatcher across Twitch/Discord/WebUI; new WebUI Weather & Calendar tab; Discord /weather and /calendar.
+
+### V2.2.3
+- Discord music & voice: per-guild queue, yt-dlp streaming, volume, pause/resume/skip/stop, TTS and auto-speak; full slash-command set. Old voice methods preserved.
+- Smart Home Integration: Philips Hue + Spotify + generic webhook providers, scenes, mood→scene automation, and a rules engine (emotion/keyword/time/weekday, priority + cooldowns).
+- Natural-language device/music commands via chat, Discord and the new WebUI "Smart Home" tab.
+- Added tests for the music queue, automation engine and smart-home manager.
+
+### V2.2.2
+- Persistent user profiles and chat history (JSON, atomic + thread-safe) that feed personalized LLM prompts.
+- SQLite conversation analytics with insights + JSON/CSV/Markdown export; new WebUI "Analytics" tab.
+- Unified LLM provider layer with automatic fallback from Oobabooga to a local GPU model.
+- Self-hosted OpenAI-compatible LLM API server (`utils/local_llm_server.py`).
+- Message content filtering and lazy loading of heavy emotion imports.
+- Test suite added under `tests/`.
+
 ### V2.1
 - Enhanced Emotional Response System
   - Introduced advanced emotion recognition with intensity detection for more nuanced interactions.

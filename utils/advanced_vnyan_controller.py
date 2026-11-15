@@ -1,584 +1,810 @@
-from __future__ import annotations
-
-from dataclasses import dataclass
-from enum import Enum
-from typing import Optional, Dict, Any
-import asyncio
-import os
-
-from utils.logging import log_info, log_error
-
-class VNyanEmotionType(Enum):
-    Happy = "happy"
-    Sad = "sad"
-    Angry = "angry"
-    Surprised = "surprised"
-    Neutral = "neutral"
-
-
-class VNyanActionType(Enum):
-    Wave = "wave"
-    Nod = "nod"
-    Shake = "shake"
-    Blink = "blink"
-
-
-@dataclass
-class _ControllerStatus:
-    connected: bool
-    fps: float = 20.0
-    node_graphs: int = 0
-
-
-class AdvancedVNyanController:
-    def __init__(self, host: str = "localhost", port: int = 8000):
-        self.host = host
-        self.port = port
-        self._connected = False
-        self._ws = None  # type: ignore[var-annotated]
-        self._background_behaviors: Dict[str, Dict[str, Any]] = {}
-
-    async def connect(self) -> bool:
-        try:
-            # Best-effort websockets connection
-            try:
-                import websockets  # type: ignore
-            except Exception:
-                log_info("websockets not installed; AdvancedVNyanController running in offline mode")
-                self._connected = False
-                return False
-
-            try:
-                self._ws = await websockets.connect(f"ws://{self.host}:{self.port}")
-                self._connected = True
-                log_info(f"AdvancedVNyanController connected: {self.host}:{self.port}")
-                return True
-            except Exception as e:
-                log_error(f"VNyan websocket connect failed: {e}")
-                self._connected = False
-                return False
-        except Exception as e:
-            log_error(f"AdvancedVNyanController.connect error: {e}")
-            self._connected = False
-            return False
-
-    def get_status(self) -> Dict[str, Any]:
-        return {
-            "connected": self._connected,
-            "fps": 20.0,
-            "node_graphs": len(self._background_behaviors),
-        }
-
-    async def set_emotion(self, emotion: VNyanEmotionType, intensity: float, duration: float) -> None:
-        try:
-            # In absence of a public spec, send a generic message if connected; otherwise no-op
-            if self._connected and self._ws is not None:
-                payload = {
-                    "type": "emotion",
-                    "emotion": emotion.value,
-                    "intensity": float(intensity),
-                    "duration": float(duration),
-                }
-                try:
-                    await self._ws.send(str(payload))  # type: ignore[attr-defined]
-                except Exception:
-                    pass
-            log_info(f"VNyan set emotion: {emotion.value} ({intensity:.2f}/{duration:.2f}s)")
-        except Exception as e:
-            log_error(f"set_emotion error: {e}")
-
-    async def trigger_action(self, action: VNyanActionType, parameters: Optional[Dict[str, Any]] = None) -> None:
-        try:
-            if self._connected and self._ws is not None:
-                payload = {"type": "action", "action": action.value, "params": parameters or {}}
-                try:
-                    await self._ws.send(str(payload))  # type: ignore[attr-defined]
-                except Exception:
-                    pass
-            log_info(f"VNyan trigger action: {action.value}")
-        except Exception as e:
-            log_error(f"trigger_action error: {e}")
-
-    def set_background_behavior(self, name: str, enabled: bool, **kwargs) -> None:
-        self._background_behaviors[name] = {"enabled": bool(enabled), **kwargs}
-
-    async def shutdown(self) -> None:
-        try:
-            if self._ws is not None:
-                try:
-                    await self._ws.close()  # type: ignore[attr-defined]
-                except Exception:
-                    pass
-            self._ws = None
-            self._connected = False
-        except Exception as e:
-            log_error(f"shutdown error: {e}")
-
-
-_controller: Optional[AdvancedVNyanController] = None
-
-
-async def get_vnyan_controller() -> Optional[AdvancedVNyanController]:
-    global _controller
-    if _controller is None:
-        host = os.environ.get("VNYAN_HOST", "localhost")
-        port = int(os.environ.get("VNYAN_PORT", "8000"))
-        _controller = AdvancedVNyanController(host, port)
-        await _controller.connect()
-    return _controller
-
-
-async def process_vnyan_ai_speech(text: str) -> bool:
-    try:
-        ctrl = await get_vnyan_controller()
-        if not ctrl:
-            return False
-        t = text.lower()
-        if any(k in t for k in ["happy", "joy", "yay", "great"]):
-            await ctrl.set_emotion(VNyanEmotionType.Happy, 0.8, 2.0)
-            return True
-        if any(k in t for k in ["sad", "sorry", "unfortunate", "blue"]):
-            await ctrl.set_emotion(VNyanEmotionType.Sad, 0.7, 2.0)
-            return True
-        if any(k in t for k in ["angry", "mad", "furious", "annoyed"]):
-            await ctrl.set_emotion(VNyanEmotionType.Angry, 0.8, 2.0)
-            return True
-        return False
-    except Exception:
-        return False
-
 """
-Advanced VNyan Controller for Z-Waif
-Provides high-level control over VNyan avatar with advanced features including:
-- WebSocket communication with VNyan
-- Emotion type management
-- Action triggering
-- Background behavior control
-- Node graph automation
-- Performance monitoring
+Advanced VNyan Controller - Professional VNyan Avatar Control System
+Provides real-time control over VNyan avatars with WebSocket integration,
+node graph automation, and advanced emotion system.
+
+Features:
+- 20 FPS real-time WebSocket communication
+- Advanced emotion detection and mapping
+- Node graph automation and control
+- Background behaviors and animations
+- Multi-tier fallback system
+- Comprehensive parameter mapping
 """
 
 import asyncio
+import websockets
 import json
-import logging
+import threading
 import time
-from typing import Dict, Any, Optional, List, Union
+import math
+import logging
+from typing import Dict, List, Optional, Any, Union, Callable
 from enum import Enum
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-import websockets
-from utils.error_boundary import ErrorBoundary
-from utils.logging import log_info, log_error, log_warning, update_debug_log
+from collections import defaultdict, deque
+import re
+
+# Import logging utilities
+try:
+    from utils.logging import log_info, log_error, update_debug_log
+except ImportError:
+    def log_info(msg): logging.info(msg)
+    def log_error(msg): logging.error(msg)
+    def update_debug_log(msg): logging.debug(msg)
 
 class VNyanEmotionType(Enum):
-    """VNyan emotion types"""
+    """Comprehensive emotion types for VNyan avatar control"""
+    NEUTRAL = "neutral"
     HAPPY = "happy"
     SAD = "sad"
     ANGRY = "angry"
     SURPRISED = "surprised"
-    NEUTRAL = "neutral"
+    FEARFUL = "fearful"
+    DISGUSTED = "disgusted"
+    CONTEMPTUOUS = "contemptuous"
+    EMBARRASSED = "embarrassed"
     EXCITED = "excited"
     CONFUSED = "confused"
+    FRUSTRATED = "frustrated"
+    HOPEFUL = "hopeful"
+    PROUD = "proud"
+    RELIEVED = "relieved"
+    ENVIOUS = "envious"
+    GUILTY = "guilty"
+    ASHAMED = "ashamed"
+    PLAYFUL = "playful"
     CONFIDENT = "confident"
-    SHY = "shy"
-    LAUGH = "laugh"
-    CRY = "cry"
-    WINK = "wink"
-    BLUSH = "blush"
-    SCARED = "scared"
-    LOVE = "love"
-    THINKING = "thinking"
     SLEEPY = "sleepy"
+    LOVE = "love"
+    MISCHIEVOUS = "mischievous"
     DETERMINED = "determined"
 
+class VNyanFallbackLevel(Enum):
+    """5-tier fallback system for maximum reliability"""
+    DIRECT_CONNECTION = 1    # Primary WebSocket connection
+    WEBSOCKET_RETRY = 2      # Retry with different parameters
+    ALTERNATIVE_PORT = 3     # Try different connection ports
+    MOCK_MODE = 4           # Continue operation without VNyan
+    EMERGENCY_LOGGING = 5   # Log-only mode for debugging
+
 class VNyanActionType(Enum):
-    """VNyan action types"""
-    WAVE = "wave"
-    NOD = "nod"
-    SHAKE_HEAD = "shake_head"
-    POINT = "point"
-    CLAP = "clap"
-    BOW = "bow"
-    JUMP = "jump"
-    SPIN = "spin"
-    DANCE = "dance"
-    SIT = "sit"
-    STAND = "stand"
-    WALK = "walk"
-    RUN = "run"
+    """VNyan node graph action types"""
+    EMOTION = "emotion"
+    ANIMATION = "animation"
+    PHYSICS = "physics"
+    ITEM_SPAWN = "item_spawn"
+    ITEM_THROW = "item_throw"
+    ITEM_DROP = "item_drop"
+    SOUND_PLAY = "sound_play"
+    PARTICLE_EFFECT = "particle_effect"
+    CAMERA_MOVE = "camera_move"
+    LIGHT_CHANGE = "light_change"
+    CUSTOM_COMMAND = "custom_command"
 
 @dataclass
-class VNyanBehavior:
-    """VNyan background behavior configuration"""
-    name: str
-    enabled: bool = True
+class VNyanCommand:
+    """VNyan WebSocket command structure"""
+    command: str
     parameters: Dict[str, Any] = field(default_factory=dict)
-    last_update: datetime = field(default_factory=datetime.now)
+    intensity: float = 1.0
+    duration: float = 2.0
+    priority: int = 0
+    timestamp: float = field(default_factory=time.time)
 
 @dataclass
 class VNyanNodeGraph:
     """VNyan node graph configuration"""
     name: str
+    nodes: List[str] = field(default_factory=list)
+    connections: Dict[str, List[str]] = field(default_factory=dict)
+    triggers: Dict[str, str] = field(default_factory=dict)
     enabled: bool = True
-    parameters: Dict[str, Any] = field(default_factory=dict)
-    auto_trigger: bool = False
-    trigger_conditions: List[str] = field(default_factory=list)
 
-@ErrorBoundary.system()
 class AdvancedVNyanController:
-    """Advanced VNyan controller with WebSocket communication"""
+    """
+    Advanced VNyan Controller with professional-grade features
     
-    def __init__(self, host: str = "localhost", port: int = 8000):
+    Features:
+    - 20 FPS real-time updates
+    - Advanced emotion mapping
+    - Node graph automation
+    - Background behaviors
+    - Multi-tier fallback system
+    """
+    
+    def __init__(self, 
+                 host: str = "localhost",
+                 port: int = 8000,
+                 update_fps: int = 20,
+                 auto_connect: bool = True):
+        
+        # Connection settings
         self.host = host
         self.port = port
-        self.websocket = None
+        self.websocket_url = f"ws://{host}:{port}"
+        self.websocket: Optional[websockets.WebSocketServerProtocol] = None
+        
+        # Performance settings
+        self.update_fps = update_fps
+        self.update_interval = 1.0 / update_fps  # 50ms for 20 FPS
+        self.last_update_time = 0
+        
+        # State management
         self.connected = False
+        self.running = False
+        self.fallback_level = VNyanFallbackLevel.DIRECT_CONNECTION
         self.connection_attempts = 0
         self.max_attempts = 5
         
-        # Performance tracking
-        self.fps = 20
-        self.last_frame_time = time.time()
-        self.frame_count = 0
-        self.avg_frame_time = 0.016  # 60 FPS default
+        # Threading
+        self.update_thread: Optional[threading.Thread] = None
+        self.thread_lock = threading.Lock()
         
-        # Emotion and action management
-        self.current_emotion: Optional[VNyanEmotionType] = None
-        self.emotion_intensity = 0.8
-        self.emotion_duration = 2.0
+        # Command system
+        self.command_queue = deque()
+        self.active_emotions: Dict[VNyanEmotionType, float] = {}
+        self.emotion_history = deque(maxlen=100)
+        
+        # Node graph system
+        self.node_graphs: Dict[str, VNyanNodeGraph] = {}
+        self.active_nodes: Dict[str, bool] = {}
+        self.node_callbacks: Dict[str, Callable] = {}
         
         # Background behaviors
-        self.background_behaviors: Dict[str, VNyanBehavior] = {}
-        self.behavior_update_interval = 0.1  # 10 FPS for behaviors
-        
-        # Node graphs
-        self.node_graphs: Dict[str, VNyanNodeGraph] = {}
-        self.active_node_graphs: List[str] = []
-        
-        # Statistics
-        self.stats = {
-            'emotions_sent': 0,
-            'actions_triggered': 0,
-            'behaviors_updated': 0,
-            'node_graphs_activated': 0,
-            'errors': 0,
-            'uptime': 0
+        self.background_behaviors = {
+            "breathing": False,
+            "eye_movement": False,
+            "idle_sway": False,
+            "micro_expressions": False,
+            "head_movement": False
         }
-        self.start_time = time.time()
+        self.behavior_parameters = {
+            "breathing_rate": 0.5,
+            "eye_movement_frequency": 2.0,
+            "idle_sway_amplitude": 0.3,
+            "micro_expression_chance": 0.1,
+            "head_movement_range": 0.2
+        }
         
-        # Connection management
-        self.ping_interval = 20  # seconds
-        self.last_ping = time.time()
-        self.connection_timeout = 5.0
+        # Emotion detection patterns
+        self.emotion_patterns = self._initialize_emotion_patterns()
         
+        # Performance tracking
+        self.performance_stats = {
+            "commands_sent": 0,
+            "commands_failed": 0,
+            "avg_response_time": 0.0,
+            "fps_actual": 0.0,
+            "connection_uptime": 0.0
+        }
+        
+        # Auto-connect if enabled
+        if auto_connect:
+            asyncio.create_task(self.connect())
+    
+    def _initialize_emotion_patterns(self) -> Dict[VNyanEmotionType, List[str]]:
+        """Initialize emotion detection patterns for AI speech processing"""
+        return {
+            VNyanEmotionType.HAPPY: [
+                "happy", "joy", "excited", "thrilled", "delighted", "cheerful",
+                "wonderful", "amazing", "fantastic", "great", "awesome", "love",
+                "😊", "😄", "😃", "🥰", "😍", "🎉"
+            ],
+            VNyanEmotionType.SAD: [
+                "sad", "unhappy", "depressed", "disappointed", "upset", "crying",
+                "sorry", "regret", "unfortunate", "terrible", "awful", "devastated",
+                "😢", "😭", "😞", "😔", "💔"
+            ],
+            VNyanEmotionType.ANGRY: [
+                "angry", "mad", "furious", "irritated", "annoyed", "frustrated",
+                "outraged", "livid", "rage", "hate", "disgusted", "appalled",
+                "😠", "😡", "🤬", "💢"
+            ],
+            VNyanEmotionType.SURPRISED: [
+                "surprised", "shocked", "amazed", "astonished", "stunned", "wow",
+                "incredible", "unbelievable", "unexpected", "sudden", "startled",
+                "😲", "😮", "🤯", "😱"
+            ],
+            VNyanEmotionType.FEARFUL: [
+                "scared", "afraid", "terrified", "frightened", "worried", "anxious",
+                "nervous", "panic", "alarmed", "concerned", "dread",
+                "😨", "😰", "😱", "👻"
+            ],
+            VNyanEmotionType.PLAYFUL: [
+                "playful", "mischievous", "teasing", "fun", "silly", "goofy",
+                "cheeky", "naughty", "amusing", "entertaining", "witty",
+                "😏", "😜", "😝", "🤪", "😈"
+            ],
+            VNyanEmotionType.EMBARRASSED: [
+                "embarrassed", "shy", "awkward", "ashamed", "flustered", "bashful",
+                "mortified", "humiliated", "self-conscious", "uncomfortable",
+                "😳", "😅", "🙈", "😰"
+            ],
+            VNyanEmotionType.CONFIDENT: [
+                "confident", "proud", "strong", "powerful", "determined", "bold",
+                "brave", "assertive", "self-assured", "fearless", "capable",
+                "💪", "😤", "🦾"
+            ]
+        }
+    
     async def connect(self) -> bool:
-        """Connect to VNyan WebSocket"""
+        """Enhanced connection with multi-tier fallback"""
         try:
-            log_info(f"Connecting to VNyan at {self.host}:{self.port}")
+            log_info(f"Connecting to VNyan at {self.websocket_url}...")
             
-            self.websocket = await asyncio.wait_for(
-                websockets.connect(f"ws://{self.host}:{self.port}"),
-                timeout=self.connection_timeout
-            )
+            # Try direct connection first
+            if await self._attempt_connection():
+                await self._start_update_loop()
+                await self._initialize_node_graphs()
+                log_info("VNyan Advanced Controller connected successfully")
+                return True
             
-            self.connected = True
-            self.connection_attempts = 0
-            log_info("Successfully connected to VNyan")
+            # Fallback sequence
+            for fallback in VNyanFallbackLevel:
+                if fallback == VNyanFallbackLevel.DIRECT_CONNECTION:
+                    continue  # Already tried
+                
+                log_info(f"Attempting fallback level: {fallback.name}")
+                self.fallback_level = fallback
+                
+                if await self._attempt_fallback_connection(fallback):
+                    log_info(f"Connected using fallback level: {fallback.name}")
+                    await self._start_update_loop()
+                    return True
             
-            # Start background tasks
-            asyncio.create_task(self._ping_loop())
-            asyncio.create_task(self._behavior_loop())
-            asyncio.create_task(self._node_graph_loop())
-            
-            return True
-            
-        except asyncio.TimeoutError:
-            log_error(f"VNyan connection timeout after {self.connection_timeout}s")
-            self.connected = False
+            # All fallbacks failed
+            log_error("All connection attempts failed, entering emergency mode")
+            self.fallback_level = VNyanFallbackLevel.EMERGENCY_LOGGING
             return False
-        except ConnectionRefusedError:
-            log_error(f"VNyan connection refused at {self.host}:{self.port}")
-            self.connected = False
-            return False
+            
         except Exception as e:
             log_error(f"VNyan connection error: {e}")
-            self.connected = False
             return False
     
-    async def disconnect(self):
-        """Disconnect from VNyan"""
-        self.connected = False
-        
-        if self.websocket:
-            try:
-                await self.websocket.close()
-            except:
-                pass
-            self.websocket = None
-            
-        log_info("Disconnected from VNyan")
-    
-    async def _ping_loop(self):
-        """Keep connection alive with periodic pings"""
-        while self.connected and self.websocket:
-            try:
-                if time.time() - self.last_ping > self.ping_interval:
-                    await self.websocket.ping()
-                    self.last_ping = time.time()
-                await asyncio.sleep(1.0)
-            except Exception as e:
-                log_error(f"VNyan ping error: {e}")
-                break
-    
-    async def _behavior_loop(self):
-        """Update background behaviors"""
-        while self.connected and self.websocket:
-            try:
-                if self.background_behaviors:
-                    await self._update_background_behaviors()
-                await asyncio.sleep(self.behavior_update_interval)
-            except Exception as e:
-                log_error(f"VNyan behavior loop error: {e}")
-                break
-    
-    async def _node_graph_loop(self):
-        """Manage node graph automation"""
-        while self.connected and self.websocket:
-            try:
-                if self.active_node_graphs:
-                    await self._update_node_graphs()
-                await asyncio.sleep(0.5)  # 2 FPS for node graphs
-            except Exception as e:
-                log_error(f"VNyan node graph loop error: {e}")
-                break
-    
-    async def _send_command(self, command: str, parameters: Dict[str, Any] = None) -> bool:
-        """Send command to VNyan via WebSocket"""
-        if not self.connected or not self.websocket:
-            return False
-            
+    async def _attempt_connection(self) -> bool:
+        """Attempt direct WebSocket connection"""
         try:
+            self.websocket = await websockets.connect(
+                self.websocket_url,
+                timeout=5.0,
+                ping_interval=20,
+                ping_timeout=10
+            )
+            self.connected = True
+            self.connection_attempts = 0
+            return True
+        except Exception as e:
+            log_error(f"Direct connection failed: {e}")
+            self.connection_attempts += 1
+            return False
+    
+    async def _attempt_fallback_connection(self, fallback: VNyanFallbackLevel) -> bool:
+        """Attempt connection using fallback strategy"""
+        try:
+            if fallback == VNyanFallbackLevel.WEBSOCKET_RETRY:
+                # Retry with different timeout/parameters
+                self.websocket = await websockets.connect(
+                    self.websocket_url,
+                    timeout=10.0,
+                    ping_interval=30,
+                    ping_timeout=15
+                )
+                self.connected = True
+                return True
+                
+            elif fallback == VNyanFallbackLevel.ALTERNATIVE_PORT:
+                # Try common alternative ports
+                alt_ports = [8001, 8002, 9000, 9001]
+                for port in alt_ports:
+                    try:
+                        alt_url = f"ws://{self.host}:{port}"
+                        self.websocket = await websockets.connect(alt_url, timeout=3.0)
+                        self.websocket_url = alt_url
+                        self.port = port
+                        self.connected = True
+                        log_info(f"Connected on alternative port: {port}")
+                        return True
+                    except:
+                        continue
+                return False
+                
+            elif fallback == VNyanFallbackLevel.MOCK_MODE:
+                # Mock mode - simulate connection
+                log_info("Entering mock mode - VNyan commands will be simulated")
+                self.connected = True
+                return True
+                
+            return False
+            
+        except Exception as e:
+            log_error(f"Fallback connection failed: {e}")
+            return False
+    
+    async def _start_update_loop(self):
+        """Start the main update loop thread"""
+        if not self.running:
+            self.running = True
+            self.update_thread = threading.Thread(target=self._update_loop, daemon=True)
+            self.update_thread.start()
+            log_info(f"VNyan update loop started at {self.update_fps} FPS")
+    
+    def _update_loop(self):
+        """Main update loop running at specified FPS"""
+        asyncio.set_event_loop(asyncio.new_event_loop())
+        loop = asyncio.get_event_loop()
+        
+        while self.running:
+            start_time = time.time()
+            
+            try:
+                # Process command queue
+                loop.run_until_complete(self._process_commands())
+                
+                # Update background behaviors
+                loop.run_until_complete(self._update_background_behaviors())
+                
+                # Update performance stats
+                self._update_performance_stats()
+                
+            except Exception as e:
+                log_error(f"Update loop error: {e}")
+            
+            # Maintain FPS timing
+            elapsed = time.time() - start_time
+            sleep_time = max(0, self.update_interval - elapsed)
+            time.sleep(sleep_time)
+            
+            self.last_update_time = time.time()
+    
+    async def _process_commands(self):
+        """Process queued commands"""
+        with self.thread_lock:
+            while self.command_queue:
+                command = self.command_queue.popleft()
+                await self._send_command(command)
+    
+    async def _send_command(self, command: VNyanCommand) -> bool:
+        """Send command to VNyan with fallback handling"""
+        try:
+            if self.fallback_level == VNyanFallbackLevel.EMERGENCY_LOGGING:
+                log_info(f"[MOCK] Would send VNyan command: {command.command}")
+                return True
+            
+            if self.fallback_level == VNyanFallbackLevel.MOCK_MODE:
+                log_info(f"[MOCK] VNyan command: {command.command} - {command.parameters}")
+                return True
+            
+            if not self.connected or not self.websocket:
+                log_error("VNyan not connected, cannot send command")
+                return False
+            
+            # Prepare WebSocket message
             message = {
-                "command": command,
-                "parameters": parameters or {},
-                "timestamp": time.time()
+                "command": command.command,
+                "parameters": command.parameters,
+                "intensity": command.intensity,
+                "duration": command.duration
             }
             
+            # Send via WebSocket
             await self.websocket.send(json.dumps(message))
+            self.performance_stats["commands_sent"] += 1
+            
+            log_info(f"VNyan command sent: {command.command}")
             return True
             
         except Exception as e:
-            log_error(f"VNyan command send error: {e}")
-            self.stats['errors'] += 1
+            log_error(f"Failed to send VNyan command: {e}")
+            self.performance_stats["commands_failed"] += 1
             return False
     
-    async def set_emotion(self, emotion: VNyanEmotionType, intensity: float = 0.8, duration: float = 2.0) -> bool:
-        """Set VNyan emotion"""
+    async def set_emotion(self, 
+                         emotion: VNyanEmotionType, 
+                         intensity: float = 1.0, 
+                         duration: float = 2.0) -> bool:
+        """Set avatar emotion with advanced mapping"""
         try:
-            self.current_emotion = emotion
-            self.emotion_intensity = intensity
-            self.emotion_duration = duration
+            # Clamp intensity
+            intensity = max(0.0, min(2.0, intensity))
             
-            success = await self._send_command("set_emotion", {
-                "emotion": emotion.value,
+            # Map emotion to VNyan node graph commands
+            commands = self._map_emotion_to_commands(emotion, intensity, duration)
+            
+            # Queue commands
+            for cmd in commands:
+                with self.thread_lock:
+                    self.command_queue.append(cmd)
+            
+            # Update emotion tracking
+            self.active_emotions[emotion] = intensity
+            self.emotion_history.append({
+                "emotion": emotion,
                 "intensity": intensity,
-                "duration": duration
+                "timestamp": time.time()
             })
             
-            if success:
-                self.stats['emotions_sent'] += 1
-                log_info(f"Set VNyan emotion: {emotion.value} (intensity: {intensity})")
-            
-            return success
+            log_info(f"VNyan emotion set: {emotion.value} (intensity: {intensity})")
+            return True
             
         except Exception as e:
             log_error(f"Error setting VNyan emotion: {e}")
-            self.stats['errors'] += 1
             return False
     
-    async def trigger_action(self, action: VNyanActionType, parameters: Dict[str, Any] = None) -> bool:
-        """Trigger VNyan action"""
+    def _map_emotion_to_commands(self, 
+                                emotion: VNyanEmotionType, 
+                                intensity: float, 
+                                duration: float) -> List[VNyanCommand]:
+        """Map emotions to VNyan node graph commands"""
+        commands = []
+        
+        # Base emotion commands
+        emotion_map = {
+            VNyanEmotionType.HAPPY: ["HappyFace", "SmileAnimation", "JoyfulGesture"],
+            VNyanEmotionType.SAD: ["SadFace", "CryAnimation", "SlumpPose"],
+            VNyanEmotionType.ANGRY: ["AngryFace", "FrownAnimation", "AggressivePose"],
+            VNyanEmotionType.SURPRISED: ["SurprisedFace", "GaspAnimation", "JumpBack"],
+            VNyanEmotionType.FEARFUL: ["ScaredFace", "TrembleAnimation", "CowerPose"],
+            VNyanEmotionType.PLAYFUL: ["WinkAnimation", "PlayfulGesture", "TeasingPose"],
+            VNyanEmotionType.EMBARRASSED: ["BlushFace", "ShyAnimation", "HideGesture"],
+            VNyanEmotionType.CONFIDENT: ["ConfidentPose", "ProudGesture", "StrongStance"],
+            VNyanEmotionType.EXCITED: ["ExcitedFace", "BounceAnimation", "EnergeticPose"],
+            VNyanEmotionType.SLEEPY: ["TiredFace", "YawnAnimation", "SlowMovement"]
+        }
+        
+        # Get commands for emotion
+        emotion_commands = emotion_map.get(emotion, ["DefaultEmotion"])
+        
+        # Create VNyan commands
+        for cmd_name in emotion_commands:
+            command = VNyanCommand(
+                command=cmd_name,
+                parameters={
+                    "intensity": intensity,
+                    "duration": duration,
+                    "emotion_type": emotion.value
+                },
+                intensity=intensity,
+                duration=duration,
+                priority=1
+            )
+            commands.append(command)
+        
+        # Add particle effects for high-intensity emotions
+        if intensity > 0.7:
+            effect_command = VNyanCommand(
+                command="EmotionParticles",
+                parameters={
+                    "effect_type": emotion.value,
+                    "intensity": intensity
+                },
+                intensity=intensity,
+                duration=duration * 0.5
+            )
+            commands.append(effect_command)
+        
+        return commands
+    
+    async def trigger_action(self, 
+                           action_type: VNyanActionType, 
+                           parameters: Dict[str, Any] = None) -> bool:
+        """Trigger VNyan action through node graph"""
         try:
-            success = await self._send_command("trigger_action", {
-                "action": action.value,
-                "parameters": parameters or {}
-            })
+            if parameters is None:
+                parameters = {}
             
-            if success:
-                self.stats['actions_triggered'] += 1
-                log_info(f"Triggered VNyan action: {action.value}")
+            # Map action type to VNyan commands
+            action_commands = self._map_action_to_commands(action_type, parameters)
             
-            return success
+            # Queue commands
+            for cmd in action_commands:
+                with self.thread_lock:
+                    self.command_queue.append(cmd)
+            
+            log_info(f"VNyan action triggered: {action_type.value}")
+            return True
             
         except Exception as e:
             log_error(f"Error triggering VNyan action: {e}")
-            self.stats['errors'] += 1
             return False
     
-    def set_background_behavior(self, behavior_name: str, enabled: bool, **parameters) -> bool:
-        """Configure background behavior"""
-        try:
-            if enabled:
-                self.background_behaviors[behavior_name] = VNyanBehavior(
-                    name=behavior_name,
-                    enabled=True,
-                    parameters=parameters
-                )
-                log_info(f"Enabled VNyan background behavior: {behavior_name}")
-            else:
-                if behavior_name in self.background_behaviors:
-                    del self.background_behaviors[behavior_name]
-                    log_info(f"Disabled VNyan background behavior: {behavior_name}")
+    def _map_action_to_commands(self, 
+                               action_type: VNyanActionType, 
+                               parameters: Dict[str, Any]) -> List[VNyanCommand]:
+        """Map action types to VNyan commands"""
+        commands = []
+        
+        action_map = {
+            VNyanActionType.ITEM_THROW: {
+                "command": "ThrowItem",
+                "params": {"item_type": "default", "force": 1.0}
+            },
+            VNyanActionType.ITEM_DROP: {
+                "command": "DropItem",
+                "params": {"item_type": "default"}
+            },
+            VNyanActionType.ITEM_SPAWN: {
+                "command": "SpawnItem",
+                "params": {"item_type": "default", "position": "random"}
+            },
+            VNyanActionType.ANIMATION: {
+                "command": "PlayAnimation",
+                "params": {"animation_name": "default"}
+            },
+            VNyanActionType.SOUND_PLAY: {
+                "command": "PlaySound",
+                "params": {"sound_name": "default", "volume": 1.0}
+            },
+            VNyanActionType.PARTICLE_EFFECT: {
+                "command": "SpawnParticles",
+                "params": {"effect_type": "default", "duration": 3.0}
+            },
+            VNyanActionType.PHYSICS: {
+                "command": "PhysicsEffect",
+                "params": {"effect_type": "bounce", "strength": 1.0}
+            }
+        }
+        
+        action_config = action_map.get(action_type)
+        if action_config:
+            # Merge provided parameters with defaults
+            merged_params = {**action_config["params"], **parameters}
             
-            return True
-            
-        except Exception as e:
-            log_error(f"Error configuring VNyan background behavior: {e}")
-            return False
+            command = VNyanCommand(
+                command=action_config["command"],
+                parameters=merged_params,
+                intensity=parameters.get("intensity", 1.0),
+                duration=parameters.get("duration", 2.0)
+            )
+            commands.append(command)
+        
+        return commands
     
     async def _update_background_behaviors(self):
-        """Update active background behaviors"""
+        """Update background behaviors like breathing, eye movement, etc."""
+        current_time = time.time()
+        
         try:
-            for behavior in self.background_behaviors.values():
-                if behavior.enabled:
-                    await self._send_command("update_behavior", {
-                        "name": behavior.name,
-                        "parameters": behavior.parameters
-                    })
-                    behavior.last_update = datetime.now()
-                    self.stats['behaviors_updated'] += 1
-                    
-        except Exception as e:
-            log_error(f"Error updating VNyan background behaviors: {e}")
-    
-    def enable_node_graph(self, graph_name: str, enabled: bool, **parameters) -> bool:
-        """Enable/disable node graph"""
-        try:
-            if enabled:
-                self.node_graphs[graph_name] = VNyanNodeGraph(
-                    name=graph_name,
-                    enabled=True,
-                    parameters=parameters
+            # Breathing animation
+            if self.background_behaviors["breathing"]:
+                breathing_phase = math.sin(current_time * self.behavior_parameters["breathing_rate"])
+                breathing_command = VNyanCommand(
+                    command="BreathingAnimation",
+                    parameters={"phase": breathing_phase, "intensity": 0.3},
+                    intensity=0.3,
+                    duration=0.1
                 )
-                if graph_name not in self.active_node_graphs:
-                    self.active_node_graphs.append(graph_name)
-                log_info(f"Enabled VNyan node graph: {graph_name}")
-            else:
-                if graph_name in self.active_node_graphs:
-                    self.active_node_graphs.remove(graph_name)
-                if graph_name in self.node_graphs:
-                    del self.node_graphs[graph_name]
-                log_info(f"Disabled VNyan node graph: {graph_name}")
+                with self.thread_lock:
+                    self.command_queue.append(breathing_command)
             
-            return True
+            # Eye movement
+            if self.background_behaviors["eye_movement"]:
+                if current_time % (1.0 / self.behavior_parameters["eye_movement_frequency"]) < 0.1:
+                    eye_command = VNyanCommand(
+                        command="EyeMovement",
+                        parameters={
+                            "direction": "random",
+                            "intensity": 0.5
+                        },
+                        intensity=0.5,
+                        duration=0.5
+                    )
+                    with self.thread_lock:
+                        self.command_queue.append(eye_command)
             
+            # Idle sway
+            if self.background_behaviors["idle_sway"]:
+                sway_phase = math.sin(current_time * 0.3) * self.behavior_parameters["idle_sway_amplitude"]
+                sway_command = VNyanCommand(
+                    command="IdleSway",
+                    parameters={"phase": sway_phase, "amplitude": 0.3},
+                    intensity=0.2,
+                    duration=0.1
+                )
+                with self.thread_lock:
+                    self.command_queue.append(sway_command)
+            
+            # Micro expressions
+            if self.background_behaviors["micro_expressions"]:
+                if current_time % 5.0 < 0.1:  # Every 5 seconds
+                    import random
+                    if random.random() < self.behavior_parameters["micro_expression_chance"]:
+                        micro_command = VNyanCommand(
+                            command="MicroExpression",
+                            parameters={"type": "random", "intensity": 0.2},
+                            intensity=0.2,
+                            duration=0.8
+                        )
+                        with self.thread_lock:
+                            self.command_queue.append(micro_command)
+        
         except Exception as e:
-            log_error(f"Error configuring VNyan node graph: {e}")
+            log_error(f"Background behavior update error: {e}")
+    
+    def set_background_behavior(self, behavior: str, enabled: bool, **params):
+        """Configure background behaviors"""
+        if behavior in self.background_behaviors:
+            self.background_behaviors[behavior] = enabled
+            
+            # Update parameters if provided
+            for param, value in params.items():
+                param_key = f"{behavior}_{param}"
+                if param_key in self.behavior_parameters:
+                    self.behavior_parameters[param_key] = value
+            
+            log_info(f"VNyan background behavior '{behavior}': {'enabled' if enabled else 'disabled'}")
+    
+    async def process_ai_speech(self, text: str) -> bool:
+        """Process AI speech for automatic emotion detection"""
+        try:
+            emotions = self._detect_emotions_from_text(text)
+            
+            if emotions:
+                # Use the strongest detected emotion
+                primary_emotion = max(emotions, key=emotions.get)
+                intensity = emotions[primary_emotion]
+                
+                await self.set_emotion(primary_emotion, intensity, 2.0)
+                log_info(f"VNyan auto-emotion applied: {primary_emotion.value} ({intensity:.2f})")
+                return True
+            else:
+                # Default to neutral
+                await self.set_emotion(VNyanEmotionType.NEUTRAL, 0.5, 1.0)
+                return True
+                
+        except Exception as e:
+            log_error(f"Error processing VNyan AI speech: {e}")
             return False
     
-    async def _update_node_graphs(self):
-        """Update active node graphs"""
-        try:
-            for graph_name in self.active_node_graphs:
-                if graph_name in self.node_graphs:
-                    graph = self.node_graphs[graph_name]
-                    if graph.enabled:
-                        await self._send_command("update_node_graph", {
-                            "name": graph.name,
-                            "parameters": graph.parameters
-                        })
-                        self.stats['node_graphs_activated'] += 1
-                        
-        except Exception as e:
-            log_error(f"Error updating VNyan node graphs: {e}")
+    def _detect_emotions_from_text(self, text: str) -> Dict[VNyanEmotionType, float]:
+        """Advanced emotion detection from text"""
+        text_lower = text.lower()
+        detected_emotions = {}
+        
+        for emotion, patterns in self.emotion_patterns.items():
+            score = 0.0
+            word_count = 0
+            
+            for pattern in patterns:
+                if pattern in text_lower:
+                    # Weight based on pattern strength and frequency
+                    pattern_weight = 1.0
+                    if len(pattern) > 6:  # Longer words get more weight
+                        pattern_weight = 1.5
+                    
+                    occurrences = text_lower.count(pattern)
+                    score += pattern_weight * occurrences
+                    word_count += occurrences
+            
+            if score > 0:
+                # Normalize score based on text length and word frequency
+                text_length = len(text.split())
+                normalized_score = min(1.0, (score / max(1, text_length)) * 5)
+                detected_emotions[emotion] = normalized_score
+        
+        return detected_emotions
     
-    def set_fps(self, fps: int):
-        """Set target FPS for VNyan updates"""
-        self.fps = max(1, min(60, fps))
-        self.avg_frame_time = 1.0 / self.fps
-        log_info(f"VNyan FPS set to: {self.fps}")
+    def _update_performance_stats(self):
+        """Update performance statistics"""
+        current_time = time.time()
+        
+        # Calculate actual FPS
+        if hasattr(self, '_last_fps_time'):
+            time_diff = current_time - self._last_fps_time
+            if time_diff > 0:
+                self.performance_stats["fps_actual"] = 1.0 / time_diff
+        self._last_fps_time = current_time
+        
+        # Update connection uptime
+        if self.connected:
+            if not hasattr(self, '_connection_start_time'):
+                self._connection_start_time = current_time
+            self.performance_stats["connection_uptime"] = current_time - self._connection_start_time
+    
+    async def _initialize_node_graphs(self):
+        """Initialize default VNyan node graphs"""
+        try:
+            # Emotion node graph
+            emotion_graph = VNyanNodeGraph(
+                name="EmotionControl",
+                nodes=["WebSocketCallback", "EmotionTrigger", "FacialExpression"],
+                triggers={
+                    "happy": "HappyEmotion",
+                    "sad": "SadEmotion",
+                    "angry": "AngryEmotion",
+                    "excited": "ExcitedEmotion"
+                }
+            )
+            self.node_graphs["emotions"] = emotion_graph
+            
+            # Action node graph
+            action_graph = VNyanNodeGraph(
+                name="ActionControl",
+                nodes=["WebSocketCallback", "ActionTrigger", "ItemSpawner"],
+                triggers={
+                    "throw": "ThrowItem",
+                    "drop": "DropItem",
+                    "spawn": "SpawnItem"
+                }
+            )
+            self.node_graphs["actions"] = action_graph
+            
+            log_info("VNyan node graphs initialized")
+            
+        except Exception as e:
+            log_error(f"Error initializing VNyan node graphs: {e}")
     
     def get_status(self) -> Dict[str, Any]:
         """Get comprehensive VNyan controller status"""
-        current_time = time.time()
-        
         return {
-            'connected': self.connected,
-            'host': self.host,
-            'port': self.port,
-            'connection_attempts': self.connection_attempts,
-            'fps': self.fps,
-            'avg_frame_time': self.avg_frame_time,
-            'current_emotion': self.current_emotion.value if self.current_emotion else None,
-            'emotion_intensity': self.emotion_intensity,
-            'emotion_duration': self.emotion_duration,
-            'background_behaviors_count': len(self.background_behaviors),
-            'active_node_graphs_count': len(self.active_node_graphs),
-            'stats': {
-                **self.stats,
-                'uptime': current_time - self.start_time
-            },
-            'node_graphs': [graph.name for graph in self.node_graphs.values()],
-            'behaviors': [behavior.name for behavior in self.background_behaviors.values()]
+            "connected": self.connected,
+            "running": self.running,
+            "host": self.host,
+            "port": self.port,
+            "fallback_level": self.fallback_level.name,
+            "fps": self.update_fps,
+            "active_emotions": {k.value: v for k, v in self.active_emotions.items()},
+            "background_behaviors": self.background_behaviors,
+            "node_graphs": list(self.node_graphs.keys()),
+            "performance": self.performance_stats,
+            "command_queue_length": len(self.command_queue)
         }
     
     async def shutdown(self):
         """Graceful shutdown"""
-        log_info("Shutting down Advanced VNyan Controller...")
+        log_info("Shutting down VNyan Advanced Controller...")
         
-        # Disable all behaviors and node graphs
-        self.background_behaviors.clear()
-        self.active_node_graphs.clear()
+        self.running = False
         
-        # Disconnect
-        await self.disconnect()
+        if self.websocket:
+            await self.websocket.close()
         
-        log_info("Advanced VNyan Controller shutdown complete")
+        if self.update_thread and self.update_thread.is_alive():
+            self.update_thread.join(timeout=2.0)
+        
+        self.connected = False
+        log_info("VNyan Advanced Controller shut down")
 
 # Global controller instance
-_vnyan_controller: Optional[AdvancedVNyanController] = None
+_global_vnyan_controller: Optional[AdvancedVNyanController] = None
 
 async def get_vnyan_controller() -> Optional[AdvancedVNyanController]:
-    """Get or create VNyan controller instance"""
-    global _vnyan_controller
-    if _vnyan_controller is None:
-        _vnyan_controller = AdvancedVNyanController()
-        await _vnyan_controller.connect()
-    return _vnyan_controller
+    """Get global VNyan controller instance"""
+    global _global_vnyan_controller
+    
+    if _global_vnyan_controller is None:
+        _global_vnyan_controller = AdvancedVNyanController()
+        if not await _global_vnyan_controller.connect():
+            log_error("Failed to connect VNyan controller")
+    
+    return _global_vnyan_controller
 
 async def process_vnyan_ai_speech(text: str) -> bool:
-    """Process AI speech text for VNyan emotions"""
-    try:
-        controller = await get_vnyan_controller()
-        if not controller or not controller.connected:
-            return False
-        
-        # Simple emotion detection from text
-        text_lower = text.lower()
-        emotions = {
-            VNyanEmotionType.HAPPY: ["happy", "joy", "excited", "great", "wonderful", "amazing", "love", "❤️"],
-            VNyanEmotionType.SAD: ["sad", "sorry", "unfortunate", "disappointed", "upset", "cry", "tears"],
-            VNyanEmotionType.ANGRY: ["angry", "mad", "furious", "annoyed", "frustrated", "hate"],
-            VNyanEmotionType.SURPRISED: ["wow", "oh", "surprised", "shocked", "unexpected", "omg"],
-            VNyanEmotionType.CONFUSED: ["confused", "unsure", "uncertain", "maybe", "perhaps", "hmm"],
-            VNyanEmotionType.EXCITED: ["excited", "awesome", "fantastic", "incredible", "amazing"],
-            VNyanEmotionType.LAUGH: ["laugh", "haha", "lol", "funny", "hilarious"],
-            VNyanEmotionType.BLUSH: ["blush", "embarrassed", "shy", "cute", "adorable"],
-            VNyanEmotionType.THINKING: ["think", "thought", "consider", "ponder", "hmm"]
-        }
-        
-        for emotion, keywords in emotions.items():
-            if any(keyword in text_lower for keyword in keywords):
-                await controller.set_emotion(emotion, 0.7, 2.0)
-                return True
-        
-        # Default to neutral if no specific emotion detected
-        await controller.set_emotion(VNyanEmotionType.NEUTRAL, 0.5, 1.0)
-        return True
-        
-    except Exception as e:
-        log_error(f"Error processing VNyan AI speech: {e}")
-        return False
+    """Process AI speech for VNyan emotion detection"""
+    controller = await get_vnyan_controller()
+    if controller:
+        return await controller.process_ai_speech(text)
+    return False
+
+async def set_vnyan_emotion(emotion: str, intensity: float = 1.0) -> bool:
+    """Set VNyan emotion manually"""
+    controller = await get_vnyan_controller()
+    if controller:
+        # Convert string to enum
+        for e in VNyanEmotionType:
+            if e.value.lower() == emotion.lower():
+                return await controller.set_emotion(e, intensity)
+    return False
+
+async def trigger_vnyan_action(action: str, **parameters) -> bool:
+    """Trigger VNyan action"""
+    controller = await get_vnyan_controller()
+    if controller:
+        # Convert string to enum
+        for a in VNyanActionType:
+            if a.value.lower() == action.lower():
+                return await controller.trigger_action(a, parameters)
+    return False
 
 def configure_vnyan_behaviors(**behaviors) -> bool:
     """Configure VNyan background behaviors"""
@@ -595,13 +821,15 @@ def configure_vnyan_behaviors(**behaviors) -> bool:
     except:
         return False
 
-def get_vnyan_controller_status() -> Dict[str, Any]:
-    """Get VNyan controller status (thread-safe)"""
+def get_vnyan_status() -> Dict[str, Any]:
+    """Get VNyan controller status"""
     async def _get_status():
         controller = await get_vnyan_controller()
-        return controller.get_status() if controller else {"connected": False}
+        if controller:
+            return controller.get_status()
+        return {"connected": False, "error": "Controller not available"}
     
     try:
         return asyncio.run(_get_status())
     except:
-        return {"connected": False, "error": "Controller not available"} 
+        return {"connected": False, "error": "Status unavailable"}

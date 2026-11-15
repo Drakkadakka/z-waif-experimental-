@@ -1,6 +1,6 @@
-from minecraft_handler import MinecraftHandler
-from discord_handler import DiscordHandler
-from twitch_handler import TwitchHandler
+from utils.minecraft_handler import MinecraftHandler
+from utils.discord_handler import DiscordHandler
+from utils.twitch_handler import TwitchHandler
 from utils.personalized_response import PersonalizedResponseGenerator
 import logging
 

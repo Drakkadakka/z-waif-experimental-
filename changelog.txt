@@ -1,71 +1,141 @@
-# Z-Waif Changelog
+## Changelog
 
-## v1.14-R3 (Latest Release) - 2024-07-08
-### Bugfixes and Improvements
-- **Autochat Settings**: Fixed autochat toggle functionality and sensitivity controls
-- **VNyan Integration**: Added comprehensive VNyan avatar support with WebSocket communication
-- **Unified Avatar Controller**: Implemented unified controller for managing both VTube Studio and VNyan
-- **Advanced VNyan Controller**: Added high-level VNyan control with emotion types and actions
-- **Background Behaviors**: Enhanced background behavior system for both avatar platforms
-- **Error Handling**: Improved error handling and recovery mechanisms throughout the system
-- **Performance**: Optimized avatar system performance with configurable FPS settings
-- **Settings Management**: Added comprehensive VNyan and unified controller settings
-- **Environment Configuration**: Added detailed environment variable templates for avatar integration
+### V1.7
+- Complex Context-Aware Emotional Responses
+  - Enhanced the emotional response generation to consider user context and previous messages.
+  - Improved sentiment analysis for more nuanced interactions.
 
-### New Features
-- **VNyan WebSocket Integration**: Real-time communication with VNyan application
-- **Emotion Detection**: AI-powered emotion detection from speech text
-- **Node Graph Automation**: Support for VNyan node graph automation
-- **Multi-Platform Avatar Control**: Unified interface for VTube Studio and VNyan
-- **Advanced Background Behaviors**: Breathing, eye movement, idle sway, and micro-expressions
-- **Performance Monitoring**: Real-time performance tracking and statistics
-- **Graceful Degradation**: Automatic fallback systems when components are unavailable
-- **Thread-Safe Operations**: Thread-safe emotion and action triggering
-- **Comprehensive Logging**: Enhanced logging system for debugging and monitoring
+- Plugin SDK Enhancements
+  - Added support for complex plugins that can utilize the new emotional response features.
+  - Improved documentation for plugin development.
 
-### Technical Improvements
-- **Error Boundary System**: Added comprehensive error isolation and recovery
-- **Connection Management**: Improved connection handling with timeouts and retries
-- **Memory Management**: Optimized memory usage with cleanup intervals
-- **Configuration System**: Enhanced configuration management with environment variable support
-- **API Integration**: Improved API error handling and connection validation
-- **Modular Architecture**: Better separation of concerns and modular design
+- Memory Management Improvements
+  - Further optimized memory cleanup processes.
+  - Enhanced memory persistence options for loaded plugins.
 
-### Configuration
-- Added `MODULE_VNYAN=ON` environment variable for VNyan integration
-- Added comprehensive VNyan settings (host, port, behaviors, etc.)
-- Added unified controller settings for managing multiple avatar systems
-- Added performance tuning parameters for optimal operation
+- User Interface Updates
+  - Improved UI feedback for emotional responses and plugin actions.
+  - Enhanced visual representation of loaded plugins and their statuses.
 
-### Documentation
-- Added detailed setup instructions for VNyan integration
-- Added environment variable templates with comprehensive documentation
-- Added troubleshooting guides for common issues
-- Updated README with new features and capabilities
+### V1.6
+- Plugin SDK Integration
+  - Introduced support for community-made modules via a Plugin SDK.
+  - Dynamic loading of plugins from specified directories.
+  - Enhanced error handling during plugin loading and execution.
+  - Added methods for listing, enabling, and disabling plugins.
+  - Improved resource management for loaded plugins.
 
----
+- Enhanced Memory Management
+  - Implemented a more robust memory cleanup process.
+  - Added configuration options for memory persistence and cleanup frequency.
 
-## Previous Versions
+- Improved Error Handling
+  - Enhanced error handling across various modules, including Discord and Twitch integrations.
+  - Added detailed logging for plugin execution errors.
 
-### v1.14-R2
-- Initial release with basic VTube Studio integration
-- Basic autochat functionality
-- Core AI conversation features
+- User Interface Improvements
+  - Updated UI to better display loaded plugins and their statuses.
+  - Enhanced visual feedback for plugin actions and errors.
 
-### v1.14-R1
-- Foundation release
-- Basic API integration
-- Core functionality implementation
+### V1.5
+- Enhanced Discord Integration
+  - Added comprehensive voice channel support:
+    - Text-to-speech (TTS) command for voice output.
+    - Audio playback from URLs.
+    - Voice recording and transcription.
+    - Improved voice channel management.
+  - New Discord Commands:
+    - /tts - Convert text to speech in voice channels.
+    - /play - Play audio from URLs.
+    - /stop - Stop current audio playback.
+    - /help - Detailed command list.
+  - Enhanced error handling for voice features.
+  - Improved voice connection stability.
+  - Better resource management for audio streams.
+  - Prevented downloading of entire playlists when a single video URL is provided.
+  - Note: This version broke talking output in Discord.
 
----
+### V1.4
+- Fixed critical model initialization bug:
+  - Resolved issues with the model not being properly defined in chat handler.
+  - Improved error handling for model generation.
+  - Added proper cleanup of resources.
 
-## Known Issues
-- VNyan integration requires VNyan application to be running with WebSocket enabled
-- Some advanced features may require specific VNyan model configurations
-- Performance may vary depending on system specifications
+### V1.3
+- Added advanced Twitch integration:
+  - Full Twitch chat interaction support.
+  - Per-user memory system that maintains a year of interaction history.
+  - Personalized responses based on user chat history.
+  - Automatic memory cleanup for interactions older than 365 days.
+  - Memory persistence between bot restarts.
+  - Enhanced AI parameters for natural chat interaction.
 
-## Upcoming Features
-- Enhanced emotion mapping algorithms
-- Additional avatar platform support
-- Advanced animation sequencing
-- Real-time performance optimization
+V1.2
+
+- Lorebook messages are now directly infused into the encoding as it is sent.
+	- This now sends all relevant lore triggered within the past 3 message sets, instead of just 1 with a required cooldown.
+	- Lore triggering requirements were improved, to add plurals and fix edgecases.
+	- You can still view what lore is triggered via the UI Logs.
+- Random Memories will now trigger before the alarm.
+	- This allows your bot to randomly scan your chat history, and remember past times.
+	- You can also trigger random memories manually via the UI.
+
+- Your VTuber can now look around, either Following Faces or Randomly.
+	- This requires setting up 6 emotes for your VTuber. In order, they should have your VTuber's eyes doing the following (they can be named anything); 
+		- "Look Slight Right"
+		- "Look Right"
+		- "Look Very Right"
+		- "Look Slight Left"
+		- "Look Left"
+		- "Look Very Left"
+	- In the .env, change "EYES_FOLLOW" to "Random" or "Faces". Set the "EYES_START_ID" to whatever emote slot the "Look Slight Right" is set up as.
+		- Make sure all the eye looking emotes follow eachother in order. You can re-order them in VTube Studio if needed.
+	- Obviously, you need a camera for the VTuber to follow faces, as well as the Vision module enabled.
+
+- Other Roleplay Suppression is now disabled if you have "Cutoff at Newlines" off.
+	- This will allow the bot to send messages containing character lines, such as "User:" or "Riley:".
+	- This is to allow lists, info, and multi-user RP scenarios, if you want.
+- Fixed issues with the RAG history desyncing when undoing messages.
+
+
+---.---.---.---
+
+v1.1-R2
+
+- Fixed a few major bugs:
+	- Fixed the "Error" taking over all of the Gradio WebUI
+		- Happened due to Gradio & FastAPI dependency conflict (reminder: always vet your stuff~!)
+	- Fixed issues with the software failing gently when you have no mic
+	- Fixed crashes relating to searching for "Minecraft" logs, it now check to see if the module is enabled first
+
+---.---.---.---
+
+v1.1
+
+- Visual System
+	- Toggleable as a module
+	- Able to take new images or upload them directly for the AI to see
+	- Runs using Ooba, like with the text
+		- Can set the port to the existing, default one, or load another instance to dual wield
+	- Option to see images before being sent
+		- Can retake them
+		- Use C/X on the keyboard to confirm
+	- Automatically shrinks images to a proper size
+- Fixed bits of the Minecraft module
+	- Configurable "MinecraftUsername" to set your AI's name (stops feedback loops)
+	- Configurable "MinecraftUsernameFollow" to set who your AI follows when doing "#follow"
+
+---.---.---.---
+
+V1.0
+
+- Initial public release of Z-Waif. Contains:
+	- WebUI
+	- RAG
+	- Discord
+	- Semi-Minecraft Functionality
+	- VTuber Emotes
+	- Hotkeys
+	- Various other initial release items
+
+---.---.---.---

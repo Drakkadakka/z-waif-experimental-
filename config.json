@@ -1,0 +1,21 @@
+{
+  "hotkeys": {
+    "send_message": "enter",
+    "interrupt": "esc",
+    "reroll": "ctrl+r",
+    "toggle_stream": "ctrl+s"
+  },
+  "ui": {
+    "primary_color": "blue",
+    "stopping_strings": [
+      "User:",
+      "Human:",
+      "Assistant:"
+    ],
+    "enable_send_button": true,
+    "enable_streaming": true,
+    "rp_suppression": true,
+    "newline_cut": true,
+    "rp_suppression_threshold": 3
+  }
+}

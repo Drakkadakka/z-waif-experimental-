@@ -1,8 +1,7 @@
-from ai_handler import AIHandler
+from utils.ai_handler import AIHandler
 from utils.performance_metrics import track_performance
 import logging
 from utils.logging import log_info, log_error
-from utils.reconnection import exponential_backoff
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -14,7 +13,6 @@ class DiscordHandler:
         self.speak_shadowchats = True
         
     @track_performance
-    @exponential_backoff(max_retries=5, base_delay=1.0, factor=2.0)
     async def process(self, message_data):
         """Process messages from Discord"""
         log_info(f"Processing message data: {message_data}.")
