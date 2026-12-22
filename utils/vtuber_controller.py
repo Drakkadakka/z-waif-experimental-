@@ -283,7 +283,19 @@ class BaseBackend:
         return False
 
     def close(self) -> None:
-        return None
+        """Release any held connection.
+
+        Backends that own a socket override this; the default closes a generic
+        ``_ws`` attribute so no connection is leaked by an inherited backend.
+        """
+
+        ws = getattr(self, "_ws", None)
+        if ws is not None:
+            try:
+                ws.close()
+            except Exception:
+                pass
+            self._ws = None
 
 
 class NullBackend(BaseBackend):

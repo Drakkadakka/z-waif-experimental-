@@ -1,3 +1,4 @@
+import os
 import threading
 import logging
 import utils.resource_monitor as resource_monitor
@@ -195,12 +196,18 @@ def set_current_voice_model(payload: dict):
     return {"status": f"Current voice model set to {name}"}
 
 
-def run_dashboard():
-    pass  # placeholder to maintain line numbers for insertion
+def run_dashboard(host: str = None, port: int = None):
+    """Launch the FastAPI dashboard with uvicorn.
+
+    Host/port default to ``DASHBOARD_HOST`` (0.0.0.0) and ``DASHBOARD_PORT``
+    (8000), overridable per call.
     """
-    Launch the FastAPI dashboard. Runs uvicorn on port 8000.
-    """
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+
+    host = host or os.environ.get("DASHBOARD_HOST", "0.0.0.0")
+    port = int(port or os.environ.get("DASHBOARD_PORT", "8000"))
+    app_logger = logging.getLogger(__name__)
+    app_logger.info("Starting Z-Waif dashboard on http://%s:%d", host, port)
+    uvicorn.run(app, host=host, port=port)
 
 # If this module is executed directly, start the server.
 if __name__ == "__main__":

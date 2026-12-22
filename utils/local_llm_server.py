@@ -62,6 +62,15 @@ def configured_models() -> Dict[str, Dict[str, Any]]:
         except Exception as exc:
             logging.warning("Invalid LLM_MODELS_JSON: %s", exc)
     models.setdefault("default", {"path": os.environ.get("LLM_MODEL_PATH", ""), "device": os.environ.get("LLM_DEVICE")})
+
+    # Also expose models discovered on disk (loaded from the WebUI / model dir).
+    try:
+        from utils import model_manager
+
+        for entry in model_manager.scan_available_models():
+            models.setdefault(entry["name"], {"path": entry["path"], "device": entry.get("device")})
+    except Exception as exc:  # pragma: no cover - discovery is best effort
+        logging.debug("Model discovery unavailable: %s", exc)
     return models
 
 
@@ -85,10 +94,19 @@ def _get_engine(model_name: Optional[str] = None) -> Any:
     with _ENGINE_LOCK:
         engine = _ENGINES.get(name)
         if engine is None:
-            from utils.llm_provider import LocalTransformersProvider
+            # Prefer an instance already loaded through the model manager so the
+            # WebUI and the API server share the same in-memory model.
+            try:
+                from utils import model_manager
 
-            path = configured_models().get(name, {}).get("path") or os.environ.get("LLM_MODEL_PATH")
-            engine = LocalTransformersProvider(model_path=path)
+                engine = model_manager.get_provider(name)
+            except Exception:  # pragma: no cover - discovery is optional
+                engine = None
+            if engine is None:
+                from utils.llm_provider import LocalTransformersProvider
+
+                path = configured_models().get(name, {}).get("path") or os.environ.get("LLM_MODEL_PATH")
+                engine = LocalTransformersProvider(model_path=path)
             _ENGINES[name] = engine
         return engine
 
@@ -170,6 +188,65 @@ def create_app() -> Any:
     def models() -> Any:
         data = [{"id": name, "object": "model", "owned_by": "z-waif"} for name in configured_models().keys()]
         return jsonify({"object": "list", "data": data})
+
+    #
+    # Local model management (load/unload) - this is Z-Waif's own way of
+    # loading a model onto the local GPU, the equivalent of loading a model in
+    # Oobabooga. Mirrors what the WebUI "Model / LLM" tab calls.
+    #
+
+    def _model_manager() -> Any:
+        from utils import model_manager
+
+        return model_manager
+
+    @app.route("/v1/models/available", methods=["GET"])
+    def models_available() -> Any:
+        try:
+            return jsonify({"object": "list", "data": _model_manager().scan_available_models()})
+        except Exception as exc:
+            return jsonify({"error": {"message": str(exc)}}), 500
+
+    @app.route("/v1/models/loaded", methods=["GET"])
+    def models_loaded() -> Any:
+        try:
+            return jsonify({"object": "list", "data": _model_manager().loaded_models()})
+        except Exception as exc:
+            return jsonify({"error": {"message": str(exc)}}), 500
+
+    @app.route("/v1/models/load", methods=["POST"])
+    def models_load() -> Any:
+        payload = request.get_json(force=True, silent=True) or {}
+        try:
+            result = _model_manager().load_model(
+                name=payload.get("name"),
+                path=payload.get("path"),
+                device=payload.get("device"),
+                load_in_4bit=payload.get("load_in_4bit"),
+                load_in_8bit=payload.get("load_in_8bit"),
+                backend=payload.get("backend"),
+                warm=payload.get("warm", True),
+            )
+        except Exception as exc:  # pragma: no cover - runtime guard
+            return jsonify({"error": {"message": str(exc)}}), 500
+        status = 200 if result.get("ok") else 400
+        return jsonify(result), status
+
+    @app.route("/v1/models/unload", methods=["POST"])
+    def models_unload() -> Any:
+        payload = request.get_json(force=True, silent=True) or {}
+        try:
+            removed = _model_manager().unload_model(payload.get("name"))
+        except Exception as exc:  # pragma: no cover
+            return jsonify({"error": {"message": str(exc)}}), 500
+        return jsonify({"ok": removed, "name": payload.get("name")})
+
+    @app.route("/v1/status", methods=["GET"])
+    def status() -> Any:
+        try:
+            return jsonify(_model_manager().status())
+        except Exception as exc:
+            return jsonify({"error": {"message": str(exc)}}), 500
 
     @app.route("/v1/chat/completions", methods=["POST"])
     def chat_completions() -> Any:

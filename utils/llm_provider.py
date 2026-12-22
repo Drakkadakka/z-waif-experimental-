@@ -181,6 +181,41 @@ class LocalTransformersProvider(BaseLLMProvider):
     def is_loaded(self) -> bool:
         return self._model is not None
 
+    def set_model_path(
+        self,
+        model_path: str,
+        device: Optional[str] = None,
+        load_in_4bit: Optional[bool] = None,
+        load_in_8bit: Optional[bool] = None,
+    ) -> None:
+        """Point this provider at a different model and drop the current one."""
+
+        with self._lock:
+            self.unload()
+            self.model_path = model_path
+            if device:
+                self.device_pref = device.lower()
+            if load_in_4bit is not None:
+                self.load_in_4bit = bool(load_in_4bit)
+            if load_in_8bit is not None:
+                self.load_in_8bit = bool(load_in_8bit)
+            self._load_error = None
+
+    def unload(self) -> None:
+        """Release the loaded model/tokenizer (best effort GPU memory reclaim)."""
+
+        with self._lock:
+            self._model = None
+            self._tokenizer = None
+            self._device = None
+            try:  # free cached VRAM if torch is around
+                import torch
+
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+            except Exception:
+                pass
+
     def _resolve_device(self, torch: Any) -> str:
         if self.device_pref == "cpu":
             return "cpu"
@@ -320,6 +355,23 @@ class LlamaCppProvider(BaseLLMProvider):
         self.model_path = model_path or os.environ.get("LLAMA_CPP_MODEL")
         self._model = None
         self._lock = threading.RLock()
+
+    @property
+    def is_loaded(self) -> bool:
+        return self._model is not None
+
+    def set_model_path(self, model_path: str) -> None:
+        """Point this provider at a different ``.gguf`` and drop the current one."""
+
+        with self._lock:
+            self.unload()
+            self.model_path = model_path
+
+    def unload(self) -> None:
+        """Release the llama.cpp model."""
+
+        with self._lock:
+            self._model = None
 
     def available(self) -> bool:
         if not self.model_path:
@@ -477,6 +529,20 @@ def request_chat_completion(payload: Dict[str, Any]) -> Optional[str]:
         "model": payload.get("model"),
     }
     params = {key: value for key, value in params.items() if value is not None}
+
+    # If the user explicitly loaded a model (from the WebUI / the local API
+    # server), use it before the automatic provider chain.
+    try:
+        from utils.model_manager import get_active_provider
+
+        active = get_active_provider()
+        if active is not None:
+            text = active.generate(messages, **params)
+            if text:
+                return text
+    except Exception as exc:
+        logging.warning("Active local model failed, falling back: %s", exc)
+
     try:
         return get_llm_manager().generate(messages, **params)
     except ProviderError as exc:

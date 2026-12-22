@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 # Import our API modules
 import API.oobaooga_api
 import API.ollama_api
+import API.local_llm_api
 import API.personal_api
 import API.character_card
 import API.task_profiles
@@ -160,17 +161,309 @@ try:
 except Exception:
     utils.zw_logging.update_debug_log("No StoppingStrings.json found or failed to load; using defaults")
 
-def check_api_connection():
-    """Check if the API is accessible"""
+#: Every backend the controller knows how to talk to.
+API_TYPES = ["Local", "Ollama", "Oobabooga", "Personal"]
+
+#: Retry policy applied to each backend before falling back to the next one.
+API_RETRY_ATTEMPTS = int(os.environ.get("ZW_API_RETRY_ATTEMPTS", "3"))
+API_RETRY_BACKOFF = float(os.environ.get("ZW_API_RETRY_BACKOFF", "1.5"))
+
+
+# One-shot extra system context injected into the next completion (persona/memory/behaviour).
+extra_system_context = None
+
+
+def set_extra_system_context(text):
+    """Queue an extra system message for the next request (not stored in history)."""
+    global extra_system_context
+    extra_system_context = text or None
+
+
+def summary_memory_run(messages_input, user_sent_message):
+    """Run a summary memory request using the configured backend with fallback."""
+    global received_message, ooga_history, currently_sending_message
+    global forced_token_level, force_token_count, stored_received_message
+
+    # Set the currently sending message
+    currently_sending_message = user_sent_message
+
+    # Load the history from JSON
     try:
-        if API_TYPE == "Oobabooga":
-            response = requests.get(URL_MODEL, timeout=5, verify=False)
-        elif API_TYPE == "Ollama":
-            # For Ollama, we'll check if the module can connect
-            return API.ollama_api.check_ollama_connection()
-        return response.status_code == 200
+        live_log_path = os.environ.get("ZW_LIVE_LOG_PATH", "LiveLog.json")
+        with open(live_log_path, 'r') as openfile:
+            ooga_history = json.load(openfile)
     except:
+        ooga_history = [["Hello, I am back!", "Welcome back! *smiles*"]]
+
+    # Determine preset
+    preset = 'Z-Waif-ADEF-Standard'
+    if hasattr(utils.settings, 'model_preset') and utils.settings.model_preset != "Default":
+        preset = utils.settings.model_preset
+
+    utils.zw_logging.kelvin_log = preset
+    cur_tokens_required = getattr(utils.retrospect, 'summary_tokens_count', 200)
+
+    # Set stop strings
+    stop = stopping_strings.copy()
+    if hasattr(utils.settings, 'newline_cut') and utils.settings.newline_cut:
+        stop.append("\n")
+    if hasattr(utils.settings, 'asterisk_ban') and utils.settings.asterisk_ban:
+        stop.append("*")
+
+    # Use provided messages directly (already encoded by caller)
+    messages_to_send = messages_input
+
+    # Send the actual API Request with fallback
+    try:
+        received_message = dispatch_standard(
+            messages_to_send, 0, stop, cur_tokens_required, CHARACTER_CARD, preset
+        )
+    except Exception as e:
+        utils.zw_logging.update_debug_log(f"Summary Memory API Error: {e}")
+        received_message = f"Error: API request failed - {e}"
+
+    if received_message is not None:
+        received_message = html.unescape(received_message)
+
+        # If her reply contains RP-ing as other people, suppress it
+        if hasattr(utils.settings, 'supress_rp') and utils.settings.supress_rp:
+            received_message = supress_rp_as_others(received_message)
+
+        # If her reply is the same as the last stored one, run another request
+        global stored_received_message
+        if received_message == stored_received_message:
+            summary_memory_run(messages_input, user_sent_message)
+            return
+
+        # If her reply is the same as any in the past 20 chats, run another request
+        if check_if_in_history(received_message):
+            summary_memory_run(messages_input, user_sent_message)
+            return
+
+        # If her reply is blank, request another run
+        if len(received_message) < 3:
+            summary_memory_run(messages_input, user_sent_message)
+            return
+
+        stored_received_message = received_message
+
+        # Log it to our history
+        log_user_input = "{0}".format(user_sent_message)
+        log_received_message = "{0}".format(received_message)
+
+        ooga_history.append([
+            log_user_input,
+            log_received_message,
+            getattr(utils.tag_task_controller, 'apply_tags', lambda: [])(),
+            "{:%Y-%m-%d %H:%M:%S}".format(datetime.datetime.now())
+        ])
+
+        # Run a pruning of the deletables
+        prune_deletables()
+
+        # Clear the currently sending message variable
+        currently_sending_message = ""
+
+        # Clear any token forcing
+        force_token_count = False
+
+        # Save
+        save_histories()
+
+
+def is_api_type_connected(api_type: str) -> bool:
+    """Whether a specific backend looks usable right now."""
+
+    try:
+        if api_type == "Oobabooga":
+            response = requests.get(URL_MODEL, timeout=3, verify=False)
+            return response.status_code == 200
+        if api_type == "Ollama":
+            return API.ollama_api.check_ollama_connection()
+        if api_type == "Local":
+            return API.local_llm_api.check_connection()
+        if api_type == "Personal":
+            return True
+    except Exception:
         return False
+    return False
+
+
+def check_api_connection():
+    """Check if the configured API is accessible"""
+
+    return is_api_type_connected(API_TYPE)
+
+
+def _api_order():
+    """Configured backend first, then any other backend as a fallback."""
+
+    return [API_TYPE] + [name for name in API_TYPES if name != API_TYPE]
+
+
+def _looks_like_error(text) -> bool:
+    """Backends here return 'Error: ...' strings instead of raising."""
+
+    if not text or not str(text).strip():
+        return True
+    return str(text).lstrip().lower().startswith("error")
+
+
+def no_backend_message() -> str:
+    """A clear, actionable message for the 'nothing is loaded' case."""
+
+    loaded = []
+    try:
+        from utils.model_manager import loaded_models
+
+        loaded = loaded_models()
+    except Exception:
+        loaded = []
+    if loaded:
+        return ("Error: a local model is loaded but no backend answered. "
+                "Check the WebUI 'Model / LLM' tab for details.")
+    return ("Error: no AI model is loaded. Open the WebUI 'Model / LLM' tab and "
+            "load a local model (or start Oobabooga / Ollama), then try again.")
+
+
+def _standard_for(api_type, messages_to_send, temp_level, stop, max_tokens, char_send, preset):
+    """Run one non-streaming completion against a specific backend."""
+
+    if api_type == "Oobabooga":
+        request = {
+            "messages": messages_to_send,
+            'max_tokens': max_tokens,
+            'mode': 'chat',
+            'character': char_send,
+            'truncation_length': max_context,
+            'stop': stop,
+            'preset': preset
+        }
+        return API.oobaooga_api.api_standard(request)
+    if api_type == "Ollama":
+        return API.ollama_api.api_standard(
+            history=messages_to_send, temp_level=temp_level, stop=stop, max_tokens=max_tokens
+        )
+    if api_type == "Local":
+        return API.local_llm_api.api_standard(
+            history=messages_to_send, temp_level=temp_level, stop=stop, max_tokens=max_tokens
+        )
+    if api_type == "Personal":
+        return API.personal_api.api_standard(
+            history=messages_to_send, temp_level=temp_level, stop=stop, max_tokens=max_tokens
+        )
+    return "Error: Unknown API type configured"
+
+
+def _stream_for(api_type, messages_to_send, temp_level, stop, max_tokens, char_send, preset):
+    """Return an event iterator for one backend's streaming completion."""
+
+    if api_type == "Oobabooga":
+        request = {
+            "messages": messages_to_send,
+            'max_tokens': max_tokens,
+            'mode': 'chat',
+            'character': char_send,
+            'truncation_length': max_context,
+            'stop': stop,
+            'preset': preset
+        }
+        return API.oobaooga_api.api_stream(request)
+    if api_type == "Ollama":
+        return API.ollama_api.api_stream(
+            history=messages_to_send, temp_level=temp_level, stop=stop, max_tokens=max_tokens
+        )
+    if api_type == "Local":
+        return API.local_llm_api.api_stream(
+            history=messages_to_send, temp_level=temp_level, stop=stop, max_tokens=max_tokens
+        )
+    if api_type == "Personal":
+        return API.personal_api.api_stream(
+            history=messages_to_send, temp_level=temp_level, stop=stop, max_tokens=max_tokens
+        )
+    return iter(())
+
+
+def _chunk_from_event(api_type, event):
+    """Extract the text chunk from a backend-specific stream event."""
+
+    if api_type == "Oobabooga":
+        payload = json.loads(event)
+        return payload['choices'][0]['delta']['content']
+    return event['message']['content']
+
+
+def dispatch_standard(messages_to_send, temp_level, stop, max_tokens, char_send, preset):
+    """Generate a reply, trying the configured backend then any other connected one.
+
+    This guarantees we still get an answer when the configured backend (e.g.
+    Oobabooga) is not running but another one (Ollama / a locally loaded model)
+    is.
+    """
+
+    tried = []
+    connected_any = False
+    for api_type in _api_order():
+        connected = is_api_type_connected(api_type)
+        if connected:
+            connected_any = True
+        elif api_type != API_TYPE:
+            # Skip backends that are not the configured one and not reachable.
+            continue
+        for attempt in range(API_RETRY_ATTEMPTS):
+            try:
+                text = _standard_for(api_type, messages_to_send, temp_level, stop, max_tokens, char_send, preset)
+            except Exception as e:
+                tried.append("{0} (attempt {1}): {2}".format(api_type, attempt + 1, e))
+                text = None
+            if not _looks_like_error(text):
+                if api_type != API_TYPE:
+                    utils.zw_logging.update_debug_log(
+                        "API fallback: '{0}' generated the reply (configured '{1}' unavailable)".format(api_type, API_TYPE)
+                    )
+                return text
+            if text is not None:
+                tried.append("{0} (attempt {1}): {2}".format(api_type, attempt + 1, text))
+            # brief backoff then retry the same backend / move on
+            if attempt + 1 < API_RETRY_ATTEMPTS:
+                time.sleep(API_RETRY_BACKOFF ** attempt)
+
+    if not connected_any:
+        return no_backend_message()
+    return "Error: no AI backend could generate a response ({0})".format("; ".join(tried))
+
+
+def dispatch_stream(messages_to_send, temp_level, stop, max_tokens, char_send, preset):
+    """Yield text chunks, trying the configured backend then any other connected one."""
+
+    for api_type in _api_order():
+        if api_type != API_TYPE and not is_api_type_connected(api_type):
+            continue
+        produced = False
+        for attempt in range(API_RETRY_ATTEMPTS):
+            try:
+                for event in _stream_for(api_type, messages_to_send, temp_level, stop, max_tokens, char_send, preset):
+                    try:
+                        chunk = _chunk_from_event(api_type, event)
+                    except Exception:
+                        continue
+                    if chunk:
+                        produced = True
+                        yield chunk
+            except Exception as e:
+                utils.zw_logging.update_debug_log(
+                    "Streaming API error from '{0}' (attempt {1}): {2}".format(api_type, attempt + 1, e)
+                )
+            if produced:
+                if api_type != API_TYPE:
+                    utils.zw_logging.update_debug_log(
+                        "API fallback: '{0}' streamed the reply (configured '{1}' unavailable)".format(api_type, API_TYPE)
+                    )
+                return
+            # Nothing produced -> back off and retry, then fall back to the next backend.
+            if attempt + 1 < API_RETRY_ATTEMPTS:
+                time.sleep(API_RETRY_BACKOFF ** attempt)
+
 
 def run(user_input, temp_level=0):
     """Send a message to the AI API (non-streaming)"""
@@ -244,38 +537,11 @@ def run(user_input, temp_level=0):
     # Encode
     messages_to_send = encode_new_api(user_input)
 
-    # Send the actual API Request
+    # Send the actual API Request (falls back across configured APIs)
     try:
-        if API_TYPE == "Oobabooga":
-            request = {
-                "messages": messages_to_send,
-                'max_tokens': cur_tokens_required,
-                'mode': 'chat',
-                'character': char_send,
-                'truncation_length': max_context,
-                'stop': stop,
-                'preset': preset
-            }
-
-            received_message = API.oobaooga_api.api_standard(request)
-
-        elif API_TYPE == "Ollama":
-            received_message = API.ollama_api.api_standard(
-                history=messages_to_send,
-                temp_level=temp_level,
-                stop=stop,
-                max_tokens=cur_tokens_required
-            )
-        elif API_TYPE == "Personal":
-            received_message = API.personal_api.api_standard(
-                history=messages_to_send,
-                temp_level=temp_level,
-                stop=stop,
-                max_tokens=cur_tokens_required
-            )
-        else:
-            received_message = "Error: Unknown API type configured"
-
+        received_message = dispatch_standard(
+            messages_to_send, temp_level, stop, cur_tokens_required, char_send, preset
+        )
     except Exception as e:
         utils.zw_logging.update_debug_log(f"API Error: {e}")
         received_message = f"Error: API request failed - {e}"
@@ -445,112 +711,57 @@ def run_streaming(user_input, temp_level=0):
     # Encode
     messages_to_send = encode_new_api(user_input)
 
-    # Send streaming request with retry/backoff
-    attempt = 0
-    max_attempts = 3
-    backoff_base = 1.5
-    while attempt < max_attempts:
+    # Send streaming request (falls back across configured APIs)
+    assistant_message = ''
+    try:
+        for chunk in dispatch_stream(
+            messages_to_send, temp_level, stop, cur_tokens_required, char_send, preset
+        ):
+            assistant_message += chunk
+
+            # Streamed update handler
+            streamed_response_check = streamed_update_handler(chunk, assistant_message)
+            if streamed_response_check == "Cut":
+                currently_sending_message = ""
+                is_in_api_request = False
+                return
+            if streamed_response_check == "Hangout-Name-Cut" and utils.hangout.get_hangout_mode():
+                ooga_history.append([user_input, assistant_message, utils.settings.cur_tags,
+                                   "{:%Y-%m-%d %H:%M:%S}".format(datetime.datetime.now())])
+                save_histories()
+                flag_end_streaming = False
+                currently_sending_message = ""
+                is_in_api_request = False
+                return
+
+            # Check for skip
+            if hasattr(utils.hotkeys, 'pull_next_press_input') and utils.hotkeys.pull_next_press_input() or force_skip_streaming:
+                force_skip_streaming = False
+                print("\nSkipping message, redoing!\n")
+                utils.zw_logging.update_debug_log("Got an input to regenerate! Re-generating the reply...")
+                run_streaming(user_input, 1)
+                return
+
+        if not assistant_message:
+            assistant_message = no_backend_message()
+
+        # We streamed successfully; run actions and auto-learn.
         try:
-            if API_TYPE == "Oobabooga":
-                request = {
-                    "messages": messages_to_send,
-                    'max_tokens': cur_tokens_required,
-                    'mode': 'chat',
-                    'character': char_send,
-                    'truncation_length': max_context,
-                    'stop': stop,
-                    'preset': preset
-                }
+            utils.action_router.execute_actions_async(utils.action_router.parse_actions_from_text(assistant_message))
+        except Exception:
+            pass
+        try:
+            _safe_learn(user_id=YOUR_NAME or 'user', text=user_input)
+        except Exception:
+            pass
+        try:
+            _safe_learn(user_id=CHARACTER_CARD or 'assistant', text=assistant_message)
+        except Exception:
+            pass
 
-                # Use wrapper from API.oobaooga_api for streaming
-                streamed_api_stringpuller = API.oobaooga_api.api_stream(request)
-
-            elif API_TYPE == "Ollama":
-                streamed_api_stringpuller = API.ollama_api.api_stream(
-                    history=messages_to_send,
-                    temp_level=temp_level,
-                    stop=stop,
-                    max_tokens=cur_tokens_required
-                )
-            elif API_TYPE == "Personal":
-                streamed_api_stringpuller = API.personal_api.api_stream(
-                    history=messages_to_send,
-                    temp_level=temp_level,
-                    stop=stop,
-                    max_tokens=cur_tokens_required
-                )
-
-            # Process streaming response
-            assistant_message = ''
-            for event in streamed_api_stringpuller:
-                chunk = ""
-
-                # Split based on API type
-                if API_TYPE == "Oobabooga":
-                    try:
-                        payload = json.loads(event)
-                        chunk = payload['choices'][0]['delta']['content']
-                    except:
-                        continue
-                elif API_TYPE == "Ollama":
-                    try:
-                        chunk = event['message']['content']
-                    except:
-                        continue
-                elif API_TYPE == "Personal":
-                    try:
-                        chunk = event['message']['content']
-                    except:
-                        continue
-
-                assistant_message += chunk
-
-                # Streamed update handler
-                streamed_response_check = streamed_update_handler(chunk, assistant_message)
-                if streamed_response_check == "Cut":
-                    currently_sending_message = ""
-                    is_in_api_request = False
-                    return
-                if streamed_response_check == "Hangout-Name-Cut" and utils.hangout.get_hangout_mode():
-                    ooga_history.append([user_input, assistant_message, utils.settings.cur_tags,
-                                       "{:%Y-%m-%d %H:%M:%S}".format(datetime.datetime.now())])
-                    save_histories()
-                    flag_end_streaming = False
-                    currently_sending_message = ""
-                    is_in_api_request = False
-                    return
-
-                # Check for skip
-                if hasattr(utils.hotkeys, 'pull_next_press_input') and utils.hotkeys.pull_next_press_input() or force_skip_streaming:
-                    force_skip_streaming = False
-                    print("\nSkipping message, redoing!\n")
-                    utils.zw_logging.update_debug_log("Got an input to regenerate! Re-generating the reply...")
-                    run_streaming(user_input, 1)
-                    return
-            # If we reached here, we streamed successfully; run actions, auto-learn and break retry loop
-            try:
-                utils.action_router.execute_actions_async(utils.action_router.parse_actions_from_text(assistant_message))
-            except Exception:
-                pass
-            try:
-                _safe_learn(user_id=YOUR_NAME or 'user', text=user_input)
-            except Exception:
-                pass
-            try:
-                _safe_learn(user_id=CHARACTER_CARD or 'assistant', text=assistant_message)
-            except Exception:
-                pass
-            break
-
-        except Exception as e:
-            utils.zw_logging.update_debug_log(f"Streaming API Error (attempt {attempt+1}/{max_attempts}): {e}")
-            # brief backoff then retry
-            time.sleep((backoff_base ** attempt))
-            attempt += 1
-            if attempt < max_attempts:
-                continue
-            assistant_message = f"Error: Streaming API request failed after retries - {e}"
-            break
+    except Exception as e:
+        utils.zw_logging.update_debug_log(f"Streaming API Error: {e}")
+        assistant_message = f"Error: Streaming API request failed - {e}"
 
     # Set final message
     received_message = assistant_message
@@ -932,7 +1143,7 @@ def view_image(direct_talk_transcript):
         message_marker = 0
 
     # Append system message for Ollama if needed
-    if API_TYPE_VISUAL == "Ollama":
+    if API_TYPE_VISUAL in ("Ollama", "Local"):
         system_message = ""
 
         if OLLAMA_VISUAL_ENCODE_GUIDANCE == "ON":
@@ -1006,6 +1217,17 @@ def view_image(direct_talk_transcript):
 
         try:
             received_cam_message = API.ollama_api.api_standard_image(history=past_messages)
+        except Exception as e:
+            utils.zw_logging.update_debug_log(f"Image processing error: {e}")
+            received_cam_message = f"Error processing image: {e}"
+
+    elif API_TYPE_VISUAL == "Local":
+        # Append the image (via file path) - local model, best effort.
+        img_str = str(os.path.abspath('LiveImage.png'))
+        past_messages.append({"role": "user", "content": base_prompt, "images": [img_str]})
+
+        try:
+            received_cam_message = API.local_llm_api.api_standard_image(history=past_messages)
         except Exception as e:
             utils.zw_logging.update_debug_log(f"Image processing error: {e}")
             received_cam_message = f"Error processing image: {e}"
@@ -1101,7 +1323,7 @@ def view_image_streaming(direct_talk_transcript):
         message_marker = 0
 
     # Append system message for Ollama if needed
-    if API_TYPE_VISUAL == "Ollama":
+    if API_TYPE_VISUAL in ("Ollama", "Local"):
         system_message = ""
 
         if OLLAMA_VISUAL_ENCODE_GUIDANCE == "ON":
@@ -1228,11 +1450,38 @@ def view_image_streaming(direct_talk_transcript):
                 chunk = ""
 
                 # Split based on API type
-                if API_TYPE_VISUAL == "Ollama":
+                if API_TYPE_VISUAL in ("Ollama", "Local"):
                     try:
                         chunk = event['message']['content']
                     except:
                         continue
+
+                assistant_message += chunk
+
+                # Streamed update handler
+                streamed_response_check = streamed_update_handler(chunk, assistant_message)
+                if streamed_response_check == "Cut":
+                    currently_sending_message = ""
+                    is_in_api_request = False
+                    return
+
+        except Exception as e:
+            utils.zw_logging.update_debug_log(f"Streaming image processing error: {e}")
+            assistant_message = f"Error processing image: {e}"
+
+    elif API_TYPE_VISUAL == "Local":
+        # Append the image (via file path) - local model, best effort.
+        img_str = str(os.path.abspath('LiveImage.png'))
+        past_messages.append({"role": "user", "content": base_prompt, "images": [img_str]})
+
+        try:
+            streamed_api_stringpuller = API.local_llm_api.api_stream_image(history=past_messages)
+
+            for event in streamed_api_stringpuller:
+                try:
+                    chunk = event['message']['content']
+                except Exception:
+                    continue
 
                 assistant_message += chunk
 

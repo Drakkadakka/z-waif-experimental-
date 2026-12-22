@@ -142,6 +142,15 @@ To set up and use the Plugin SDK, follow these steps:
 
 ## Changelog
 
+### V2.4.1 — Multi-Backend LLM Support, Media Player & WebUI Enhancements
+- **Multi-Backend LLM API** (`API/api_controller.py`, `API/Oogabooga_Api_Support.py`): Unified API controller with automatic fallback across 4 backends — **Oobabooga**, **Ollama**, **Local** (GPU-loaded models), **Personal** (fine-tuned base + LoRA). `dispatch_standard()` tries configured backend first, then falls back to any connected backend. All chat entry points (WebUI, Discord, Twitch, main.py) delegate to this controller.
+- **Personal Model / LM Studio Equivalent** (`API/personal_api.py`, `utils/model_manager.py`): Register and load personal fine-tuned models (base HF model + optional LoRA adapter) through the model manager. Appears in WebUI "Model / LLM" tab, served via local OpenAI-compatible API server (`utils/local_llm_server.py`). Supports 4-bit/8-bit quantization, device selection, and `start_personal_server()` for LM Studio-style standalone server.
+- **Oobabooga Model Management in WebUI**: New section in "Model / LLM" tab to manage models on external Oobabooga server — list available/loaded models, load/unload via Oobabooga's `/v1/engines/` API.
+- **Visual Backend Selection** (Settings tab): Separate dropdown for image processing backend (Oobabooga/Ollama/Local) with live connection status.
+- **Media Player Tab** (WebUI): Three sub-tabs — **🎵 Music** (audio files, URL streaming, playlists, queue), **🎬 Video** (video files, URL streaming, fullscreen), **🤖 Discord Music** (control Discord music bot queue/playback from WebUI).
+- **API Backend Configuration** (Settings tab): Live dropdown to switch primary backend (Oobabooga/Ollama/Local/Personal) and visual backend with real-time connection status for all backends.
+- **Enhanced Model Manager Integration**: Personal model auto-registers in `scan_available_models()`, loads via `load_model()` with quantization, works through `api_controller` fallback chain.
+
 ### V2.4.0 — Legacy Module Integration
 - Legacy integration hub (`utils/legacy_integration.py`): a manifest of the auxiliary modules with **safe, lazy, guarded** loading. Non-lazy modules are imported and their manager classes instantiated (with dependency injection); heavy modules (torch/discord/gradio/pyvts/psutil/...) load only on demand. Loaded subsystems (persona, smart-home, reactions, behaviours, memory, analytics, co-hosts, VTuber, calendar, weather, plugins, customization) are registered with the legacy `ModuleManager`, and the `IntegrationManager` is initialised best-effort.
 - Wired into startup (`initialize_legacy_modules()`), with a diagnostics `legacy` check and a WebUI Diagnostics-tab "Legacy modules" report.

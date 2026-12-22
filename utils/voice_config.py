@@ -44,6 +44,10 @@ class VoiceConfig:
         if self.models is None:
             self.models = {}
 
+        # "default" is the passthrough voice (no RVC model selected yet).
+        if self.current_model is None:
+            self.current_model = "default"
+
         # Load defaults from settings if not provided
         if self.enabled is None:
             import utils.settings
@@ -266,8 +270,10 @@ def initialize_voice_config():
     # Auto-scan for RVC models
     voice_manager.scan_rvc_models()
 
-    # Set default model if available and none selected
-    if not voice_manager.config.current_model and voice_manager.config.models:
+    # Set default model if available and none explicitly selected (the "default"
+    # sentinel means no real RVC model has been chosen yet).
+    current = voice_manager.config.current_model
+    if (not current or current == "default") and voice_manager.config.models:
         default_model = list(voice_manager.config.models.keys())[0]
         voice_manager.set_current_model(default_model)
         logger.info(f"Set default voice model: {default_model}")
